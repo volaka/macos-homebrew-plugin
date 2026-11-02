@@ -96,12 +96,11 @@ final class CheckNowWindowController: NSWindowController {
     }
 
     func startCheck() {
+        // The task holds `self` strongly until it finishes, so the progress handler can too.
         checkTask = Task {
             do {
-                let result = try await service.fetchOutdatedWithProgress { [weak self] line in
-                    Task { @MainActor [weak self] in
-                        self?.appendLog(line)
-                    }
+                let result = try await service.fetchOutdatedWithProgress { line in
+                    Task { @MainActor in self.appendLog(line) }
                 }
                 let total = result.formulae.count + result.casks.count
                 spinner.stopAnimation(nil)

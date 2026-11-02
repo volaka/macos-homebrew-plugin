@@ -17,7 +17,7 @@ public enum BrewServiceError: Error, LocalizedError {
     }
 }
 
-public final class BrewService {
+public final class BrewService: Sendable {
     private static let brewPaths = [
         "/opt/homebrew/bin/brew",  // Apple Silicon
         "/usr/local/bin/brew"     // Intel
