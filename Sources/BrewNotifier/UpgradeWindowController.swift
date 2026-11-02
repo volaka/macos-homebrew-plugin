@@ -128,15 +128,15 @@ final class UpgradeWindowController: NSWindowController {
                     try await service.upgradeWithProgress(
                         package: name,
                         logDetail: "\(name) \(from) -> \(newVersion)"
-                    ) { [weak self] line in
-                        Task { @MainActor [weak self] in self?.appendLog(line) }
+                    ) { line in
+                        Task { @MainActor in self.appendLog(line) }
                     }
                     spinner.stopAnimation(nil)
                     spinner.isHidden = true
                     statusLabel.stringValue = "✅ Updated to \(newVersion)"
                 case .all:
-                    try await service.upgradeAllWithProgress { [weak self] line in
-                        Task { @MainActor [weak self] in self?.appendLog(line) }
+                    try await service.upgradeAllWithProgress { line in
+                        Task { @MainActor in self.appendLog(line) }
                     }
                     spinner.stopAnimation(nil)
                     spinner.isHidden = true

@@ -260,7 +260,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             object: windowController.window,
             queue: .main
         ) { [weak self] _ in
-            self?.checkNowWindowController = nil
+            MainActor.assumeIsolated { self?.checkNowWindowController = nil }
         }
     }
 
@@ -279,12 +279,13 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         windowController.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
         windowController.startUpgrade()
+        let packageName = info.name
         NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification,
             object: windowController.window,
             queue: .main
         ) { [weak self] _ in
-            self?.upgradeWindowControllers.removeValue(forKey: info.name)
+            MainActor.assumeIsolated { _ = self?.upgradeWindowControllers.removeValue(forKey: packageName) }
         }
     }
 
@@ -307,7 +308,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             object: windowController.window,
             queue: .main
         ) { [weak self] _ in
-            self?.upgradeAllWindowController = nil
+            MainActor.assumeIsolated { self?.upgradeAllWindowController = nil }
         }
     }
 
