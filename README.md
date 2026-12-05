@@ -150,6 +150,15 @@ scripts/
 section to `CHANGELOG.md`, merge to `main`, then `just release X.Y.Z` tags, publishes the
 GitHub release and updates the Homebrew tap.
 
+The documentation site is published by `just release` as its last step, so edits to `docs/` on
+`main` appear with the next release. To publish them sooner, run `gh workflow run docs.yml --ref main`.
+To preview it locally:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r requirements-docs.txt
+.venv/bin/zensical serve
+```
+
 ## Settings
 
 Open Settings from the menu bar (⌘,):

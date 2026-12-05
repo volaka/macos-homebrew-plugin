@@ -12,3 +12,4 @@ site/
 .claude/
 .idea/
 BrewNotifier.app
+.venv/
