@@ -102,7 +102,7 @@ bump version:
     echo "Version set to {{version}} (add a CHANGELOG section, then commit)"
 
 # Usage: just release 1.2.3 (from a clean main equal to origin/main, after bump)
-# Tag, push, create the GitHub release and update the Homebrew tap
+# Tag, push, create the GitHub release, update the Homebrew tap and publish the docs
 release version:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -158,6 +158,10 @@ release version:
     git -C "$WORK/tap" commit --quiet -am "brewnotifier $VERSION"
     git -C "$WORK/tap" push --quiet origin HEAD
     echo "Released $TAG and updated the tap."
+
+    # 5. Publish the documentation. The release stands even if this fails.
+    gh workflow run docs.yml --repo "$REPO" --ref main \
+        || echo "warning: docs not published; run: gh workflow run docs.yml --repo $REPO --ref main" >&2
 
 # Open logs folder in Finder
 logs:

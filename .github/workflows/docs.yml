@@ -1,11 +1,10 @@
 name: Docs
 
+# Pull requests are built, never published. `just release` runs this on main after a
+# release, so the site describes what people can install. It can also be run by hand.
 on:
-  push:
-    branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml"]
   pull_request:
-    paths: ["docs/**", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "mkdocs.yml", "requirements-docs.txt", "scripts/docs-release-note.sh", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,10 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tags are needed to tell whether this is a released commit
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -r requirements-docs.txt
+      - name: Record the version the docs describe
+        run: |
+          version=$(sed -nE 's/.*current = "([^"]*)".*/\1/p' Sources/BrewNotifierCore/Version.swift)
+          note=$(bash scripts/docs-release-note.sh BrewNotifier "$GITHUB_REPOSITORY" "$version")
+          echo "DOCS_RELEASE_NOTE=$note" >> "$GITHUB_ENV"
       - run: zensical build --clean --strict
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
