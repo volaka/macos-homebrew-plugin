@@ -41,10 +41,15 @@ BrewNotifier looks only for `/opt/homebrew/bin/brew` and `/usr/local/bin/brew`. 
 
 After a failed upgrade the list is not refreshed automatically; choose **Check Now**.
 
+## A window says "Waiting for another brew operation…"
+
+BrewNotifier is finishing an earlier check or upgrade. It continues by itself. Closing the
+waiting window cancels only that one.
+
 ## Another `brew` process is already running
 
-Homebrew locks what it is working on. This can happen if you cancelled an upgrade window
-(`brew` carries on) or are using Homebrew in Terminal. Wait for it to finish, then retry.
+Homebrew locks what it is working on. This can happen while you are using Homebrew in
+Terminal. Wait for it to finish, then retry.
 
 ## A settings change made with `defaults` has no effect
 

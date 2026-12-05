@@ -70,22 +70,52 @@ public final class UpdateChecker: ObservableObject {
     }
 
     private func check() async {
-        let handle = logger.beginEvent(.fetch)
+        // A check that is already running or waiting for its turn will deliver fresh results.
+        guard !isChecking else { return }
         isChecking = true
         lastError = nil
+        let log = FetchLog(logger: logger)
         do {
-            let result = try await service.fetchOutdatedWithProgress { [logger, handle] line in
-                logger.appendLine(line, to: handle)
-            }
+            let result = try await service.fetchOutdatedWithProgress(onStart: { log.begin() }, progressHandler: { line in
+                log.append(line)
+            })
             let ignored = Set(settings.ignoredPackages)
             outdatedFormulae = result.formulae.filter { !ignored.contains($0.name) }
             outdatedCasks = result.casks.filter { !ignored.contains($0.name) }
             let summary = "\(outdatedFormulae.count) formulae outdated, \(outdatedCasks.count) casks outdated"
-            logger.endEvent(handle, result: .success(summary))
+            log.end(.success(summary))
         } catch {
             lastError = error.localizedDescription
-            logger.endEvent(handle, result: .failure(.fetch, error.localizedDescription))
+            log.end(.failure(.fetch, error.localizedDescription))
         }
         isChecking = false
+    }
+}
+
+/// Opens the log entry when `brew` actually starts, so entries of queued operations don't interleave.
+private final class FetchLog: @unchecked Sendable {
+    private let logger: LogService
+    private let lock = NSLock()
+    private var handle: EventHandle?
+
+    init(logger: LogService) {
+        self.logger = logger
+    }
+
+    @discardableResult
+    func begin() -> EventHandle {
+        lock.lock()
+        defer { lock.unlock() }
+        let current = handle ?? logger.beginEvent(.fetch)
+        handle = current
+        return current
+    }
+
+    func append(_ line: String) {
+        logger.appendLine(line, to: begin())
+    }
+
+    func end(_ result: EventResult) {
+        logger.endEvent(begin(), result: result)
     }
 }

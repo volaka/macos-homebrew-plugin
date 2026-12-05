@@ -7,7 +7,7 @@ enum UpgradeTarget {
 }
 
 @MainActor
-final class UpgradeWindowController: NSWindowController {
+final class UpgradeWindowController: NSWindowController, NSWindowDelegate {
     private let target: UpgradeTarget
     private let service: UpgradeService
     private let onComplete: (() -> Void)?
@@ -42,6 +42,7 @@ final class UpgradeWindowController: NSWindowController {
         panel.center()
 
         super.init(window: panel)
+        panel.delegate = self
         buildUI(panel: panel)
     }
 
@@ -57,15 +58,7 @@ final class UpgradeWindowController: NSWindowController {
         spinner.translatesAutoresizingMaskIntoConstraints = false
         spinner.startAnimation(nil)
 
-        let initialLabel: String
-        switch target {
-        case .single(let name, let from, let newVersion):
-            initialLabel = "\(name)  \(from) → \(newVersion)"
-        case .all:
-            initialLabel = "Running brew upgrade…"
-        }
-
-        statusLabel = NSTextField(labelWithString: initialLabel)
+        statusLabel = NSTextField(labelWithString: "Waiting for another brew operation…")
         statusLabel.font = .systemFont(ofSize: 13)
         statusLabel.alignment = .center
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -120,29 +113,44 @@ final class UpgradeWindowController: NSWindowController {
         ])
     }
 
+    private var runningLabel: String {
+        switch target {
+        case .single(let name, let from, let newVersion): return "\(name)  \(from) → \(newVersion)"
+        case .all:                                        return "Running brew upgrade…"
+        }
+    }
+
     func startUpgrade() {
+        let label = runningLabel
+        let started: @Sendable () -> Void = {
+            DispatchQueue.main.async { self.statusLabel.stringValue = label }
+        }
+        let progress: (String) -> Void = { line in
+            DispatchQueue.main.async { self.appendLog(line) }
+        }
         upgradeTask = Task {
             do {
+                let successLabel: String
                 switch target {
                 case .single(let name, let from, let newVersion):
                     try await service.upgradeWithProgress(
                         package: name,
-                        logDetail: "\(name) \(from) -> \(newVersion)"
-                    ) { line in
-                        Task { @MainActor in self.appendLog(line) }
-                    }
-                    spinner.stopAnimation(nil)
-                    spinner.isHidden = true
-                    statusLabel.stringValue = "✅ Updated to \(newVersion)"
+                        logDetail: "\(name) \(from) -> \(newVersion)",
+                        onStart: started,
+                        progressHandler: progress
+                    )
+                    successLabel = "✅ Updated to \(newVersion)"
                 case .all:
-                    try await service.upgradeAllWithProgress { line in
-                        Task { @MainActor in self.appendLog(line) }
-                    }
-                    spinner.stopAnimation(nil)
-                    spinner.isHidden = true
-                    statusLabel.stringValue = "✅ All packages upgraded"
+                    try await service.upgradeAllWithProgress(onStart: started, progressHandler: progress)
+                    successLabel = "✅ All packages upgraded"
                 }
+                spinner.stopAnimation(nil)
+                spinner.isHidden = true
+                statusLabel.stringValue = successLabel
                 actionButton.title = "Done"
+                onComplete?()
+            } catch is CancellationError {
+                // The window is already closed. brew may have changed something before stopping.
                 onComplete?()
             } catch {
                 spinner.stopAnimation(nil)
@@ -164,7 +172,11 @@ final class UpgradeWindowController: NSWindowController {
     }
 
     @objc private func cancelOrClose() {
-        upgradeTask?.cancel()
         close()
+    }
+
+    /// Both the Cancel button and the title bar's close button end up here.
+    func windowWillClose(_ notification: Notification) {
+        upgradeTask?.cancel()
     }
 }

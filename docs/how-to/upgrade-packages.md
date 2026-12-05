@@ -24,9 +24,17 @@ Click the mug and choose **Update All** (++cmd+u++ with the menu open).
 
 ## Stop an upgrade
 
-The **Cancel** button and the window's close button only close the window. **`brew` keeps
-running in the background.** Let it finish; you can follow the result in the
-[log](read-logs.md). Don't start another upgrade in the meantime.
+Click **Cancel**, or close the window. BrewNotifier interrupts `brew`, and forces it to stop
+if it hasn't after a few seconds. It then checks for updates again.
+
+Packages that finished upgrading before you cancelled stay upgraded. If `brew` was stopped
+partway through one, retry it, or run `brew doctor` in Terminal.
+
+## Start several upgrades
+
+BrewNotifier runs one `brew` operation at a time. A second upgrade or check shows
+**Waiting for another brew operation…** and starts when the first finishes. Closing a waiting
+window removes it from the queue.
 
 ## When an upgrade needs your password or input
 

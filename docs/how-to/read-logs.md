@@ -19,8 +19,8 @@ From the source folder, `just log-today` does the same.
 grep -A5 -- '--- ERROR' ~/Library/Logs/BrewNotifier/runtime-*.log
 ```
 
-The explanation from `brew` is usually in the `=== Output ===` lines just **above** the
-`ERROR` line, so open the file and read upwards from there.
+The line after `ERROR` summarises the failure. For the full output, read the
+`=== Output ===` lines just **above** it. A cancelled upgrade is recorded as `Cancelled`.
 
 ## Keep logs longer or shorter
 

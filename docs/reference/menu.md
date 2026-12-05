@@ -33,6 +33,7 @@ Title: **Checking for Updates**.
 
 | State | Status text | Button |
 |---|---|---|
+| Queued | Waiting for another brew operation… | Cancel |
 | Running | Checking for updates… | Cancel |
 | Updates found | Found N updates | Done |
 | None found | All packages up to date | Done |
@@ -44,10 +45,12 @@ Title: **Upgrading _name_** or **Upgrading All Packages**.
 
 | State | Status text | Button |
 |---|---|---|
+| Queued | Waiting for another brew operation… | Cancel |
 | Running, one package | name, installed → latest version | Cancel |
 | Running, all | Running brew upgrade… | Cancel |
 | Succeeded | Updated to _version_, or All packages upgraded | Done |
 | Failed | An [error message](errors.md) | Close |
 
-**Cancel** closes the window without stopping `brew`. After a successful upgrade the list
-is refreshed. Choosing the same upgrade again while its window is open brings that window forward.
+**Cancel** and the close button stop the operation. After an upgrade succeeds or is
+cancelled, the list is refreshed. Choosing the same upgrade again while its window is open
+brings that window forward.
