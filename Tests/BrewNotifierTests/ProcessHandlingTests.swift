@@ -8,7 +8,10 @@ final class ProcessHandlingTests: XCTestCase {
     func testFetchCompletesWithOutputLargerThanPipeBuffer() throws {
         let brew = try FakeBrew("""
         printf '{"formulae":['
-        awk 'BEGIN { for (i = 0; i < 3000; i++) printf "%s{\\"name\\":\\"p%d\\",\\"installed_versions\\":[\\"1\\"],\\"current_version\\":\\"2\\"}", (i ? "," : ""), i }'
+        awk 'BEGIN {
+            entry = "{\\"name\\":\\"p%d\\",\\"installed_versions\\":[\\"1\\"],\\"current_version\\":\\"2\\"}"
+            for (i = 0; i < 3000; i++) { if (i) printf ","; printf entry, i }
+        }'
         printf '],"casks":[]}'
         """)
         let result = finishes(within: 10) { try await brew.brewService.fetchOutdated() }

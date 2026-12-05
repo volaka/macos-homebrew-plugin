@@ -76,9 +76,10 @@ public final class UpdateChecker: ObservableObject {
         lastError = nil
         let log = FetchLog(logger: logger)
         do {
-            let result = try await service.fetchOutdatedWithProgress(onStart: { log.begin() }, progressHandler: { line in
-                log.append(line)
-            })
+            let result = try await service.fetchOutdatedWithProgress(
+                onStart: { log.begin() },
+                progressHandler: { log.append($0) }
+            )
             let ignored = Set(settings.ignoredPackages)
             outdatedFormulae = result.formulae.filter { !ignored.contains($0.name) }
             outdatedCasks = result.casks.filter { !ignored.contains($0.name) }
