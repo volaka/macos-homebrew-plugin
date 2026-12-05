@@ -7,66 +7,117 @@ public final class UpdateChecker: ObservableObject {
     @Published public private(set) var outdatedCasks: [BrewCask] = []
     @Published public private(set) var lastError: String?
     @Published public private(set) var isChecking = false
+    @Published public private(set) var lastCheckedAt: Date?
 
     public var totalCount: Int { outdatedFormulae.count + outdatedCasks.count }
 
+    public let settings: AppSettings
     private let service: BrewService
     private let logger: LogService
-    private var timer: Timer?
-    public var settings: AppSettings { AppSettings.shared }
+    private let sleep: @Sendable (TimeInterval) async throws -> Void
+    private let now: @Sendable () -> Date
+    private var loop: Task<Void, Never>?
+    private var nextCheckAt: Date?
+    private var rawFormulae: [BrewPackage] = []
+    private var rawCasks: [BrewCask] = []
+    private var ignoreSubscription: AnyCancellable?
 
-    public init(service: BrewService = BrewService(), logger: LogService = .shared) {
+    public init(
+        service: BrewService = BrewService(),
+        logger: LogService = .shared,
+        settings: AppSettings = .shared,
+        sleep: @escaping @Sendable (TimeInterval) async throws -> Void = UpdateChecker.taskSleep,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
         self.service = service
         self.logger = logger
+        self.settings = settings
+        self.sleep = sleep
+        self.now = now
+        // `$ignoredPackages` emits the new value before it is stored, so use the emitted value.
+        ignoreSubscription = settings.$ignoredPackages
+            .dropFirst()
+            .sink { [weak self] ignored in
+                MainActor.assumeIsolated { self?.applyIgnoreList(Set(ignored)) }
+            }
+    }
+
+    public nonisolated static let taskSleep: @Sendable (TimeInterval) async throws -> Void = { seconds in
+        try await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
     }
 
     public func start() {
-        scheduleTimer()
-        Task { await check() }
+        reschedule()
+        checkNow()
     }
 
     public func stop() {
-        timer?.invalidate()
-        timer = nil
+        loop?.cancel()
+        loop = nil
+        nextCheckAt = nil
     }
 
     public func checkNow() {
         Task { await check() }
     }
 
-    /// Called by CheckNowWindowController after it completes a check.
+    /// Called after a check that ran elsewhere (e.g. the Check Now window) succeeds.
     public func updateResults(formulae: [BrewPackage], casks: [BrewCask]) {
-        outdatedFormulae = formulae
-        outdatedCasks = casks
+        rawFormulae = formulae
+        rawCasks = casks
+        applyIgnoreList(Set(settings.ignoredPackages))
+        lastError = nil
+        lastCheckedAt = now()
     }
 
+    /// Called after a check that ran elsewhere fails.
+    public func recordFailure(_ message: String) {
+        lastError = message
+    }
+
+    /// Cancels the pending wait and starts a new one, so at most one is ever pending.
     public func reschedule() {
-        stop()
-        scheduleTimer()
+        loop?.cancel()
+        nextCheckAt = nil
+        loop = Task { await runLoop() }
+    }
+
+    /// Checks immediately if a scheduled check came due while the Mac slept, then reschedules.
+    public func systemDidWake() {
+        if let due = nextCheckAt, now() >= due {
+            checkNow()
+        }
+        reschedule()
     }
 
     // MARK: - Private
 
-    private func scheduleTimer() {
-        switch settings.scheduleMode {
-        case .interval:
-            let interval = TimeInterval(settings.checkIntervalMinutes * 60)
-            timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
-                Task { await self?.check() }
+    private func runLoop() async {
+        while !Task.isCancelled {
+            let delay = nextDelay()
+            nextCheckAt = now().addingTimeInterval(delay)
+            do {
+                try await sleep(delay)
+            } catch {
+                return
             }
-        case .daily:
-            scheduleDailyTimer()
+            if Task.isCancelled { return }
+            checkNow()
         }
     }
 
-    private func scheduleDailyTimer() {
-        let delay = DailySchedule.secondsUntilNextFire(targetHour: settings.dailyStartHour)
-        timer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
-            Task {
-                await self?.check()
-                await self?.scheduleDailyTimer()
-            }
+    private func nextDelay() -> TimeInterval {
+        switch settings.scheduleMode {
+        case .interval:
+            return TimeInterval(settings.checkIntervalMinutes * 60)
+        case .daily:
+            return DailySchedule.secondsUntilNextFire(targetHour: settings.dailyStartHour, from: now())
         }
+    }
+
+    private func applyIgnoreList(_ ignored: Set<String>) {
+        outdatedFormulae = rawFormulae.filter { !ignored.contains($0.name) }
+        outdatedCasks = rawCasks.filter { !ignored.contains($0.name) }
     }
 
     private func check() async {
@@ -80,9 +131,7 @@ public final class UpdateChecker: ObservableObject {
                 onStart: { log.begin() },
                 progressHandler: { log.append($0) }
             )
-            let ignored = Set(settings.ignoredPackages)
-            outdatedFormulae = result.formulae.filter { !ignored.contains($0.name) }
-            outdatedCasks = result.casks.filter { !ignored.contains($0.name) }
+            updateResults(formulae: result.formulae, casks: result.casks)
             let summary = "\(outdatedFormulae.count) formulae outdated, \(outdatedCasks.count) casks outdated"
             log.end(.success(summary))
         } catch {
