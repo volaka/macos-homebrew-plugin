@@ -58,4 +58,11 @@ extension XCTestCase {
     }
 }
 
+extension UpgradeService {
+    /// Update All for a single formula, for tests that only care about process handling.
+    func upgradeEverything(progressHandler: @escaping (String) -> Void) async throws {
+        try await upgradeAllWithProgress(formulae: ["x"], casks: [], onStart: nil, progressHandler: progressHandler)
+    }
+}
+
 let emptyOutdatedJSON = #"{"formulae":[],"casks":[]}"#

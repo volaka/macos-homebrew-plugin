@@ -91,6 +91,32 @@ final class ModelsTests: XCTestCase {
         XCTAssertEqual(response.casks[0].name, "firefox")
     }
 
+    // MARK: - Kind and pinning
+
+    func testPinnedDecodesTrue() throws {
+        let json = Data(#"{"name":"git","installed_versions":["1"],"current_version":"2","pinned":true}"#.utf8)
+        let pkg = try JSONDecoder().decode(BrewPackage.self, from: json)
+        XCTAssertTrue(pkg.isPinned)
+        XCTAssertEqual(pkg.kind, .formula)
+    }
+
+    func testPinnedDefaultsToFalseWhenMissing() throws {
+        let json = Data(#"{"name":"git","installed_versions":["1"],"current_version":"2"}"#.utf8)
+        XCTAssertFalse(try JSONDecoder().decode(BrewPackage.self, from: json).isPinned)
+    }
+
+    func testCaskIsNeverPinned() throws {
+        let json = Data(#"{"name":"x","installed_versions":["1"],"current_version":"2","pinned":true}"#.utf8)
+        let cask = try JSONDecoder().decode(BrewCask.self, from: json)
+        XCTAssertFalse(cask.isPinned)
+        XCTAssertEqual(cask.kind, .cask)
+    }
+
+    func testPackageMenuInfoCarriesKind() {
+        let info = PackageMenuInfo(name: "abc", installed: "1", current: "2", kind: .cask)
+        XCTAssertEqual(info.kind, .cask)
+    }
+
     func testEmptyResponse() throws {
         let json = Data(#"{"formulae": [], "casks": []}"#.utf8)
         let response = try JSONDecoder().decode(BrewOutdatedResponse.self, from: json)
