@@ -5,6 +5,12 @@ import BrewNotifierCore
 @main
 struct BrewNotifierApp {
     static func main() {
+        if CommandLine.arguments.dropFirst().contains("--version") {
+            let info = Bundle.main.infoDictionary
+            let version = info?["CFBundleShortVersionString"] as? String ?? AppVersion.current
+            print("BrewNotifier \(version)")
+            exit(0)
+        }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
