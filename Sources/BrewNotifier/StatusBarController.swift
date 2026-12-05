@@ -5,12 +5,12 @@ import BrewNotifierCore
 
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
-    private var statusItem: NSStatusItem
-    private var checker: UpdateChecker
-    private var settingsWindowController: NSWindowController?
-    private var checkNowWindowController: CheckNowWindowController?
-    private var upgradeAllWindowController: UpgradeWindowController?
-    private var upgradeWindowControllers: [String: UpgradeWindowController] = [:]
+    let statusItem: NSStatusItem
+    let checker: UpdateChecker
+    var settingsWindowController: NSWindowController?
+    var checkNowWindowController: CheckNowWindowController?
+    var upgradeAllWindowController: UpgradeWindowController?
+    var upgradeWindowControllers: [String: UpgradeWindowController] = [:]
     private var searchQuery: String = ""
     private var cancellables = Set<AnyCancellable>()
 
@@ -18,6 +18,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private let stableMenu = NSMenu()
     private var searchField: NSSearchField?
     private var updatesMenuItem: NSMenuItem?
+    private var lastCheckedMenuItem: NSMenuItem?
+    private var updateAllMenuItem: NSMenuItem?
     private var checkNowMenuItem: NSMenuItem?
     private var progressMenuItem: NSMenuItem?
     private var isMenuOpen = false
@@ -29,6 +31,23 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         setupButton()
         buildStableMenu()
         bindChecker()
+        refreshMenu()
+    }
+
+    // MARK: - Termination
+
+    /// True while any upgrade window's brew operation is still running.
+    var hasRunningOperations: Bool {
+        upgradeWindowControllers.values.contains { $0.isOperationRunning }
+            || upgradeAllWindowController?.isOperationRunning == true
+    }
+
+    /// Cancels every upgrade and check task and waits for them to finish.
+    func cancelAllOperations() async {
+        checker.stop()
+        let upgrades = Array(upgradeWindowControllers.values) + [upgradeAllWindowController].compactMap { $0 }
+        for controller in upgrades { await controller.cancelAndWait() }
+        await checkNowWindowController?.cancelAndWait()
     }
 
     // MARK: - Setup
@@ -61,13 +80,24 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         // autoenablesItems=true (default) disables items with action:nil — turn it off on stableMenu
         // so we control enabled state explicitly.
         stableMenu.autoenablesItems = false
-        let updatesItem = NSMenuItem(title: "Updates", action: nil, keyEquivalent: "")
+        let updatesItem = NSMenuItem(title: "Checking…", action: nil, keyEquivalent: "")
         updatesItem.submenu = NSMenu()
         updatesItem.isEnabled = true
         stableMenu.addItem(updatesItem)
         updatesMenuItem = updatesItem
 
+        let lastCheckedItem = NSMenuItem(title: "Last checked", action: nil, keyEquivalent: "")
+        lastCheckedItem.isEnabled = false
+        lastCheckedItem.isHidden = true
+        stableMenu.addItem(lastCheckedItem)
+        lastCheckedMenuItem = lastCheckedItem
+
         stableMenu.addItem(.separator())
+
+        let aboutItem = NSMenuItem(title: "About BrewNotifier", action: #selector(showAbout), keyEquivalent: "")
+        aboutItem.target = self
+        aboutItem.isEnabled = true
+        stableMenu.addItem(aboutItem)
 
         // Check Now / progress (swapped in updateCheckingState)
         let checkItem = NSMenuItem(title: "Check Now", action: #selector(checkNow), keyEquivalent: "r")
@@ -81,10 +111,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         settingsItem.isEnabled = true
         stableMenu.addItem(settingsItem)
 
-        let updateAllItem = NSMenuItem(title: "Update All", action: #selector(upgradeAll), keyEquivalent: "u")
+        let updateAllItem = NSMenuItem(title: "Update All (0)", action: #selector(upgradeAll), keyEquivalent: "u")
         updateAllItem.target = self
-        updateAllItem.isEnabled = true
+        updateAllItem.isEnabled = false
         stableMenu.addItem(updateAllItem)
+        updateAllMenuItem = updateAllItem
 
         stableMenu.addItem(.separator())
         stableMenu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -93,13 +124,11 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func bindChecker() {
+        // The publishers emit before the value is stored; receive(on:) defers the refresh until it is.
         checker.$outdatedFormulae
-            .combineLatest(checker.$outdatedCasks)
+            .combineLatest(checker.$outdatedCasks, checker.$lastCheckedAt, checker.$lastError)
             .receive(on: RunLoop.main)
-            .sink { [weak self] formulae, casks in
-                self?.updateBadge(count: formulae.count + casks.count)
-                self?.updateSubmenu(formulae: formulae, casks: casks)
-            }
+            .sink { [weak self] _ in self?.refreshMenu() }
             .store(in: &cancellables)
 
         checker.$isChecking
@@ -127,41 +156,51 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         isMenuOpen = false
     }
 
-    // MARK: - Badge
-
-    private func updateBadge(count: Int) {
-        guard let button = statusItem.button else { return }
-        if count > 0 {
-            button.title = " \(count)"
-        } else {
-            button.title = ""
-        }
-    }
-
     // MARK: - Menu mutation (never swaps statusItem.menu)
 
-    private func updateSubmenu(formulae: [BrewPackage], casks: [BrewCask]) {
-        guard let updatesItem = updatesMenuItem else { return }
+    private var allPackages: [any BrewPackageProtocol] {
+        checker.outdatedFormulae + checker.outdatedCasks
+    }
 
-        let filteredFormulae = filtered(formulae)
-        let filteredCasks = filtered(casks)
-        let totalCount = formulae.count + casks.count
-        let displayCount = filteredFormulae.count + filteredCasks.count
-
-        if totalCount == 0 {
-            updatesItem.title = "All packages up to date"
-            updatesItem.submenu = nil
-        } else {
-            updatesItem.title = searchQuery.isEmpty
-                ? "Updates (\(totalCount))"
-                : "Results (\(displayCount) of \(totalCount))"
-            let submenu = NSMenu()
-            submenu.autoenablesItems = false
-            addPackageItems(filteredFormulae, to: submenu, header: "Formulae")
-            if !filteredCasks.isEmpty && !filteredFormulae.isEmpty { submenu.addItem(.separator()) }
-            addPackageItems(filteredCasks, to: submenu, header: "Casks")
-            updatesItem.submenu = submenu
+    func refreshMenu() {
+        let state = MenuState(
+            packages: allPackages,
+            searchQuery: searchQuery,
+            lastCheckedAt: checker.lastCheckedAt,
+            lastError: checker.lastError
+        )
+        statusItem.button?.title = state.badgeTitle
+        updatesMenuItem?.title = state.updatesTitle
+        updateSubmenu(showsList: state.showsPackageList)
+        if let checked = checker.lastCheckedAt {
+            lastCheckedMenuItem?.title = "Last checked " + Self.timeFormatter.string(from: checked)
+            lastCheckedMenuItem?.isHidden = false
         }
+        updateAllMenuItem?.title = "Update All (\(state.updateAllCount))"
+        updateAllMenuItem?.isEnabled = state.updateAllCount > 0
+    }
+
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter
+    }()
+
+    private func updateSubmenu(showsList: Bool) {
+        guard let updatesItem = updatesMenuItem else { return }
+        guard showsList else {
+            updatesItem.submenu = nil
+            return
+        }
+        let formulae = filtered(checker.outdatedFormulae)
+        let casks = filtered(checker.outdatedCasks)
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+        addPackageItems(formulae, to: submenu, header: "Formulae")
+        if !casks.isEmpty && !formulae.isEmpty { submenu.addItem(.separator()) }
+        addPackageItems(casks, to: submenu, header: "Casks")
+        updatesItem.submenu = submenu
     }
 
     private func addPackageItems<T: BrewPackageProtocol>(_ packages: [T], to submenu: NSMenu, header: String) {
@@ -170,13 +209,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         headerItem.isEnabled = false
         submenu.addItem(headerItem)
         for pkg in packages {
+            let suffix = pkg.isPinned ? " (pinned)" : ""
             let item = NSMenuItem(
-                title: "  \(pkg.name)  \(pkg.installedVersions.first ?? "?") → \(pkg.currentVersion)",
-                action: #selector(upgradePackage(_:)),
+                title: "  \(pkg.name)  \(pkg.installedVersions.first ?? "?") → \(pkg.currentVersion)\(suffix)",
+                action: pkg.isPinned ? nil : #selector(upgradePackage(_:)),
                 keyEquivalent: ""
             )
             item.target = self
-            item.isEnabled = true
+            item.isEnabled = !pkg.isPinned
             item.representedObject = PackageMenuInfo(
                 name: pkg.name,
                 installed: pkg.installedVersions.first ?? "?",
@@ -231,106 +271,6 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         guard !searchQuery.isEmpty else { return packages }
         return packages.filter { $0.name.localizedCaseInsensitiveContains(searchQuery) }
     }
-
-    // MARK: - Actions
-
-    @objc private func statusBarButtonClicked() {
-        statusItem.button?.performClick(nil)
-    }
-
-    @objc private func checkNow() {
-        if let existing = checkNowWindowController {
-            existing.window?.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-        let windowController = CheckNowWindowController(
-            service: BrewService(),
-            onComplete: { [weak self] formulae, casks in
-                self?.checker.updateResults(formulae: formulae, casks: casks)
-            },
-            onFailure: { [weak self] message in self?.checker.recordFailure(message) }
-        )
-        checkNowWindowController = windowController
-        windowController.showWindow(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        windowController.startCheck()
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification,
-            object: windowController.window,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.checkNowWindowController = nil }
-        }
-    }
-
-    @objc private func upgradePackage(_ sender: NSMenuItem) {
-        guard let info = sender.representedObject as? PackageMenuInfo else { return }
-        if let existing = upgradeWindowControllers[info.name] {
-            existing.window?.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-        let windowController = UpgradeWindowController(
-            target: .single(name: info.name, kind: info.kind, from: info.installed, newVersion: info.current),
-            onComplete: { [weak self] in self?.checker.checkNow() }
-        )
-        upgradeWindowControllers[info.name] = windowController
-        windowController.showWindow(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        windowController.startUpgrade()
-        let packageName = info.name
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification,
-            object: windowController.window,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { _ = self?.upgradeWindowControllers.removeValue(forKey: packageName) }
-        }
-    }
-
-    @objc private func upgradeAll() {
-        if let existing = upgradeAllWindowController {
-            existing.window?.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-        let windowController = UpgradeWindowController(
-            target: .all(
-                formulae: checker.outdatedFormulae.map(\.name),
-                casks: checker.outdatedCasks.map(\.name)
-            ),
-            onComplete: { [weak self] in self?.checker.checkNow() }
-        )
-        upgradeAllWindowController = windowController
-        windowController.showWindow(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        windowController.startUpgrade()
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification,
-            object: windowController.window,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.upgradeAllWindowController = nil }
-        }
-    }
-
-    @objc private func openSettings() {
-        if settingsWindowController == nil {
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 400, height: 340),
-                styleMask: [.titled, .closable],
-                backing: .buffered,
-                defer: false
-            )
-            window.title = "Brew Notifier Settings"
-            window.center()
-            window.contentView = NSHostingView(rootView: SettingsView(checker: checker))
-            settingsWindowController = NSWindowController(window: window)
-        }
-        settingsWindowController?.showWindow(nil)
-        NSApp.activate(ignoringOtherApps: true)
-    }
 }
 
 // MARK: - NSSearchFieldDelegate
@@ -339,6 +279,6 @@ extension StatusBarController: NSSearchFieldDelegate {
     func controlTextDidChange(_ obj: Notification) {
         guard let field = obj.object as? NSSearchField else { return }
         searchQuery = field.stringValue
-        updateSubmenu(formulae: checker.outdatedFormulae, casks: checker.outdatedCasks)
+        refreshMenu()
     }
 }

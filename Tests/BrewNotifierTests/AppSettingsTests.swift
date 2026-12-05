@@ -81,4 +81,15 @@ final class AppSettingsTests: XCTestCase {
         let settings2 = AppSettings(defaults: defaults)
         XCTAssertEqual(settings2.logDirectoryPath, "/tmp/logs")
     }
+
+    func testDefaultConfirmBeforeUpgradingIsTrue() {
+        XCTAssertTrue(settings.confirmBeforeUpgrading)
+    }
+
+    func testConfirmBeforeUpgradingPersists() {
+        settings.confirmBeforeUpgrading = false
+        XCTAssertEqual(defaults.object(forKey: "confirmBeforeUpgrading") as? Bool, false)
+        let settings2 = AppSettings(defaults: defaults)
+        XCTAssertFalse(settings2.confirmBeforeUpgrading)
+    }
 }

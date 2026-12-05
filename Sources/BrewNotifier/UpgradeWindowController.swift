@@ -17,6 +17,16 @@ final class UpgradeWindowController: NSWindowController, NSWindowDelegate {
     private var statusLabel: NSTextField!
     private var actionButton: NSButton!
     private var upgradeTask: Task<Void, Never>?
+    private var finished = false
+
+    /// True while the brew operation has started and not yet ended (or been cancelled).
+    var isOperationRunning: Bool { upgradeTask != nil && !finished }
+
+    /// Cancels the operation and waits until it has stopped.
+    func cancelAndWait() async {
+        upgradeTask?.cancel()
+        await upgradeTask?.value
+    }
 
     init(target: UpgradeTarget,
          service: UpgradeService = UpgradeService(),
@@ -129,6 +139,7 @@ final class UpgradeWindowController: NSWindowController, NSWindowDelegate {
             DispatchQueue.main.async { self.appendLog(line) }
         }
         upgradeTask = Task {
+            defer { finished = true }
             do {
                 let successLabel: String
                 switch target {

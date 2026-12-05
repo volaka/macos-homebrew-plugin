@@ -67,6 +67,10 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Upgrades") {
+                Toggle("Ask before upgrading", isOn: $settings.confirmBeforeUpgrading)
+            }
+
             Section("Logs") {
                 Stepper("Retention: \(settings.logRetentionDays) days",
                         value: $settings.logRetentionDays, in: 1...365)
@@ -93,7 +97,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding()
-        .frame(width: 400, height: 440)
+        .frame(width: 400, height: 500)
     }
 
     private func hourLabel(_ hour: Int) -> String {

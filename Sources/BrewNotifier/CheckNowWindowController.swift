@@ -13,6 +13,12 @@ final class CheckNowWindowController: NSWindowController, NSWindowDelegate {
     private var actionButton: NSButton!
     private var checkTask: Task<Void, Never>?
 
+    /// Cancels the check and waits until it has stopped.
+    func cancelAndWait() async {
+        checkTask?.cancel()
+        await checkTask?.value
+    }
+
     init(service: BrewService = BrewService(),
          onComplete: (([BrewPackage], [BrewCask]) -> Void)? = nil,
          onFailure: ((String) -> Void)? = nil) {

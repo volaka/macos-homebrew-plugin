@@ -33,6 +33,11 @@ public final class AppSettings: ObservableObject {
         didSet { defaults.set(logDirectoryPath, forKey: Keys.logDirectoryPath) }
     }
 
+    /// Whether to ask before a single upgrade or Update All. Defaults to `true`.
+    @Published public var confirmBeforeUpgrading: Bool {
+        didSet { defaults.set(confirmBeforeUpgrading, forKey: Keys.confirmBeforeUpgrading) }
+    }
+
     private let defaults: UserDefaults
 
     private enum Keys {
@@ -42,6 +47,7 @@ public final class AppSettings: ObservableObject {
         static let ignoredPackages = "ignoredPackages"
         static let logRetentionDays = "logRetentionDays"
         static let logDirectoryPath = "logDirectoryPath"
+        static let confirmBeforeUpgrading = "confirmBeforeUpgrading"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -62,5 +68,7 @@ public final class AppSettings: ObservableObject {
         logRetentionDays = storedRetention ?? 30
 
         logDirectoryPath = defaults.string(forKey: Keys.logDirectoryPath)
+
+        confirmBeforeUpgrading = defaults.object(forKey: Keys.confirmBeforeUpgrading) as? Bool ?? true
     }
 }
