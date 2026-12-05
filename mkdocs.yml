@@ -10,30 +10,24 @@ exclude_docs: |
 
 theme:
   name: material
+  variant: modern
   icon:
-    logo: material/beer-outline
+    logo: lucide/beer
   features:
-    - navigation.tabs
-    - navigation.indexes
-    - navigation.top
+    - navigation.sections
     - navigation.footer
     - content.code.copy
     - search.highlight
-    - search.suggest
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: brown
-      accent: amber
       toggle:
-        icon: material/weather-night
+        icon: lucide/moon
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: brown
-      accent: amber
       toggle:
-        icon: material/weather-sunny
+        icon: lucide/sun
         name: Switch to light mode
 
 markdown_extensions:
