@@ -244,14 +244,13 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             NSApp.activate(ignoringOtherApps: true)
             return
         }
-        let windowController = CheckNowWindowController(service: BrewService()) { [weak self] formulae, casks in
-            guard let self else { return }
-            let ignored = Set(checker.settings.ignoredPackages)
-            checker.updateResults(
-                formulae: formulae.filter { !ignored.contains($0.name) },
-                casks: casks.filter { !ignored.contains($0.name) }
-            )
-        }
+        let windowController = CheckNowWindowController(
+            service: BrewService(),
+            onComplete: { [weak self] formulae, casks in
+                self?.checker.updateResults(formulae: formulae, casks: casks)
+            },
+            onFailure: { [weak self] message in self?.checker.recordFailure(message) }
+        )
         checkNowWindowController = windowController
         windowController.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
