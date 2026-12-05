@@ -5,7 +5,7 @@ public enum PackageKind: String, Sendable {
     case cask
 }
 
-public struct BrewPackage: Identifiable, Decodable {
+public struct BrewPackage: Identifiable, Decodable, Sendable {
     public var id: String { name }
     public let name: String
     public let installedVersions: [String]
@@ -29,12 +29,12 @@ public struct BrewPackage: Identifiable, Decodable {
     }
 }
 
-public struct BrewOutdatedResponse: Decodable {
+public struct BrewOutdatedResponse: Decodable, Sendable {
     public let formulae: [BrewPackage]
     public let casks: [BrewCask]
 }
 
-public struct BrewCask: Identifiable, Decodable {
+public struct BrewCask: Identifiable, Decodable, Sendable {
     public var id: String { name }
     public let name: String
     public let installedVersions: [String]   // fixed: brew returns an array, not a plain string

@@ -7,7 +7,10 @@ let package = Package(
     targets: [
         .target(
             name: "BrewNotifierCore",
-            path: "Sources/BrewNotifierCore"
+            path: "Sources/BrewNotifierCore",
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
+            ]
         ),
         .executableTarget(
             name: "BrewNotifier",
@@ -18,13 +21,17 @@ let package = Package(
                 .process("Resources")
             ],
             swiftSettings: [
-                .unsafeFlags(["-parse-as-library"])
+                .unsafeFlags(["-parse-as-library"]),
+                .enableExperimentalFeature("StrictConcurrency")
             ]
         ),
         .testTarget(
             name: "BrewNotifierTests",
             dependencies: ["BrewNotifierCore"],
-            path: "Tests/BrewNotifierTests"
+            path: "Tests/BrewNotifierTests",
+            swiftSettings: [
+                .enableExperimentalFeature("StrictConcurrency")
+            ]
         )
     ]
 )

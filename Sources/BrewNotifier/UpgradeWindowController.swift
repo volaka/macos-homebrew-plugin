@@ -135,7 +135,7 @@ final class UpgradeWindowController: NSWindowController, NSWindowDelegate {
         let started: @Sendable () -> Void = {
             DispatchQueue.main.async { self.statusLabel.stringValue = label }
         }
-        let progress: (String) -> Void = { line in
+        let progress: @Sendable (String) -> Void = { line in
             DispatchQueue.main.async { self.appendLog(line) }
         }
         upgradeTask = Task {

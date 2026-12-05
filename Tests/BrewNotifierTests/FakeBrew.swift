@@ -3,7 +3,7 @@ import XCTest
 @testable import BrewNotifierCore
 
 /// A throwaway shell script standing in for `brew`, so tests exercise real process handling.
-final class FakeBrew {
+final class FakeBrew: Sendable {
     let directory: URL
     let path: String
 
@@ -42,25 +42,33 @@ final class LineCollector: @unchecked Sendable {
     func add(_ line: String) { lock.lock(); storage.append(line); lock.unlock() }
 }
 
+// Safe: the value is only touched under the lock.
+final class ResultBox<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Result<T, Error>?
+    var value: Result<T, Error>? { lock.lock(); defer { lock.unlock() }; return stored }
+    func set(_ result: Result<T, Error>) { lock.lock(); stored = result; lock.unlock() }
+}
+
 extension XCTestCase {
     /// Runs `operation`, failing instead of hanging the suite if it never returns.
-    func finishes<T>(
+    func finishes<T: Sendable>(
         within seconds: TimeInterval,
-        _ operation: @escaping () async throws -> T
+        _ operation: @escaping @Sendable () async throws -> T
     ) -> Result<T, Error>? {
         let done = expectation(description: "operation finished")
-        var result: Result<T, Error>?
+        let box = ResultBox<T>()
         Task.detached {
-            do { result = .success(try await operation()) } catch { result = .failure(error) }
+            do { box.set(.success(try await operation())) } catch { box.set(.failure(error)) }
             done.fulfill()
         }
-        return XCTWaiter().wait(for: [done], timeout: seconds) == .completed ? result : nil
+        return XCTWaiter().wait(for: [done], timeout: seconds) == .completed ? box.value : nil
     }
 }
 
 extension UpgradeService {
     /// Update All for a single formula, for tests that only care about process handling.
-    func upgradeEverything(progressHandler: @escaping (String) -> Void) async throws {
+    func upgradeEverything(progressHandler: @escaping @Sendable (String) -> Void) async throws {
         try await upgradeAllWithProgress(formulae: ["x"], casks: [], onStart: nil, progressHandler: progressHandler)
     }
 }

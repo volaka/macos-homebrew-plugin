@@ -67,9 +67,9 @@ final class BrewServiceTests: XCTestCase {
 
     func testFetchOutdatedWithProgressCallsHandlerWithStubbedOutput() async throws {
         let service = BrewService(stubbedOutput: Data(#"{"formulae": [], "casks": []}"#.utf8))
-        var lines: [String] = []
+        let lines = LineCollector()
         let result = try await service.fetchOutdatedWithProgress { line in
-            lines.append(line)
+            lines.add(line)
         }
         XCTAssertEqual(result.formulae.count, 0)
         XCTAssertEqual(result.casks.count, 0)

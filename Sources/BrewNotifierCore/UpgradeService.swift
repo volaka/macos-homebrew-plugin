@@ -14,7 +14,7 @@ public enum UpgradeServiceError: Error, LocalizedError {
     }
 }
 
-public final class UpgradeService {
+public final class UpgradeService: Sendable {
     private let brewPathOverride: String?
     private let stubbedExitCode: Int32?
     private let stubbedStderr: String?
@@ -47,7 +47,7 @@ public final class UpgradeService {
         kind: PackageKind,
         logDetail: String? = nil,
         onStart: (@Sendable () -> Void)? = nil,
-        progressHandler: @escaping (String) -> Void
+        progressHandler: @escaping @Sendable (String) -> Void
     ) async throws {
         try await upgrade(.upgrade(logDetail ?? package, kind: kind),
                           steps: [["upgrade", "--\(kind.rawValue)", package]],
@@ -61,7 +61,7 @@ public final class UpgradeService {
         formulae: [String],
         casks: [String],
         onStart: (@Sendable () -> Void)? = nil,
-        progressHandler: @escaping (String) -> Void
+        progressHandler: @escaping @Sendable (String) -> Void
     ) async throws {
         var steps: [[String]] = []
         if !formulae.isEmpty { steps.append(["upgrade", "--formula"] + formulae) }
@@ -74,7 +74,7 @@ public final class UpgradeService {
         _ eventType: EventType,
         steps: [[String]],
         onStart: (@Sendable () -> Void)?,
-        progressHandler: @escaping (String) -> Void
+        progressHandler: @escaping @Sendable (String) -> Void
     ) async throws {
         if let exitCode = stubbedExitCode {
             if exitCode != 0 {
@@ -107,7 +107,7 @@ public final class UpgradeService {
         _ steps: [[String]],
         brew: String,
         handle: EventHandle,
-        progressHandler: @escaping (String) -> Void
+        progressHandler: @escaping @Sendable (String) -> Void
     ) async throws {
         var firstFailure: Error?
         for arguments in steps {

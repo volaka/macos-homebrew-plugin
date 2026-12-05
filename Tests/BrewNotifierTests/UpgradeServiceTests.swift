@@ -35,9 +35,9 @@ final class UpgradeServiceTests: XCTestCase {
 
     func testUpgradeWithProgressSucceedsWithStub() async throws {
         let service = UpgradeService(stubbedExitCode: 0)
-        var lines: [String] = []
+        let lines = LineCollector()
         try await service.upgradeWithProgress(package: "git", kind: .formula) { line in
-            lines.append(line)
+            lines.add(line)
         }
         // Stubbed path — just verify no throw
     }

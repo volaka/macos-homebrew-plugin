@@ -69,12 +69,13 @@ final class LogServiceTests: XCTestCase {
     }
 
     func testMultipleConcurrentAppendsDoNotInterleave() throws {
+        let service: LogService = self.service
         let handle = service.beginEvent(.fetch)
         let group = DispatchGroup()
         for idx in 0..<100 {
             group.enter()
             DispatchQueue.global().async {
-                self.service.appendLine("line-\(idx)", to: handle)
+                service.appendLine("line-\(idx)", to: handle)
                 group.leave()
             }
         }
@@ -90,6 +91,7 @@ final class LogServiceTests: XCTestCase {
 
     // MARK: - Retention pruning
 
+    @MainActor
     func testOldFilesArePrunedOnBeginEvent() throws {
         let staleDate = Calendar.current.date(byAdding: .day, value: -31, to: Date())!
         let staleURL = logDir.appendingPathComponent("runtime-\(dateString(staleDate)).log")
@@ -98,7 +100,7 @@ final class LogServiceTests: XCTestCase {
         let testDefaults = UserDefaults(suiteName: "LogServiceTests-\(UUID().uuidString)")!
         let settings = AppSettings(defaults: testDefaults)
         settings.logRetentionDays = 30
-        let svc = LogService(logDirectory: logDir, settings: settings)
+        let svc = LogService(logDirectory: logDir, configuration: settings.logConfiguration)
 
         let handle = svc.beginEvent(.fetch)
         svc.endEvent(handle, result: .success("0 formulae"))
@@ -108,6 +110,7 @@ final class LogServiceTests: XCTestCase {
                        "File older than retention should be pruned")
     }
 
+    @MainActor
     func testRecentFilesAreNotPruned() throws {
         let recentDate = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
         let recentURL = logDir.appendingPathComponent("runtime-\(dateString(recentDate)).log")
@@ -116,7 +119,7 @@ final class LogServiceTests: XCTestCase {
         let testDefaults = UserDefaults(suiteName: "LogServiceTests-\(UUID().uuidString)")!
         let settings = AppSettings(defaults: testDefaults)
         settings.logRetentionDays = 30
-        let svc = LogService(logDirectory: logDir, settings: settings)
+        let svc = LogService(logDirectory: logDir, configuration: settings.logConfiguration)
 
         let handle = svc.beginEvent(.fetch)
         svc.endEvent(handle, result: .success("0 formulae"))

@@ -52,7 +52,7 @@ public final class BrewService: Sendable {
     /// `onStart` is called once any other `brew` operation has finished and this one begins.
     public func fetchOutdatedWithProgress(
         onStart: (@Sendable () -> Void)? = nil,
-        progressHandler: ((String) -> Void)?
+        progressHandler: (@Sendable (String) -> Void)?
     ) async throws -> (formulae: [BrewPackage], casks: [BrewCask]) {
         if let stubbed = stubbedOutput {
             return try parse(stubbed)

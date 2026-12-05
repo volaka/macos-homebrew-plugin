@@ -1,21 +1,22 @@
 import XCTest
 @testable import BrewNotifierCore
 
+@MainActor
 final class AppSettingsTests: XCTestCase {
 
     var defaults: UserDefaults!
     var settings: AppSettings!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         // Use an isolated suite so tests don't pollute real UserDefaults
         defaults = UserDefaults(suiteName: "BrewNotifierTests-\(UUID().uuidString)")!
         settings = AppSettings(defaults: defaults)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         defaults.removePersistentDomain(forName: defaults.description)
-        super.tearDown()
+        try await super.tearDown()
     }
 
     // MARK: - Defaults
