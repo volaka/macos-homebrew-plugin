@@ -1,5 +1,10 @@
 import Foundation
 
+/// Decodes process output as UTF-8, falling back to Latin-1 (which accepts any bytes) for invalid input.
+func decodeOutput(_ data: Data) -> String {
+    String(bytes: data, encoding: .utf8) ?? String(bytes: data, encoding: .isoLatin1) ?? ""
+}
+
 struct ProcessResult {
     let status: Int32
     let standardOutput: Data
@@ -7,7 +12,7 @@ struct ProcessResult {
 
     /// The most useful single line explaining a failure.
     var failureSummary: String {
-        let lines = String(decoding: standardError, as: UTF8.self)
+        let lines = decodeOutput(standardError)
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
@@ -177,6 +182,6 @@ private final class OutputCollector: @unchecked Sendable {
 
     private func emit(_ line: Data, from index: Int) {
         guard streams[index].isStreamed, !line.isEmpty else { return }
-        lineHandler?(String(decoding: line, as: UTF8.self))
+        lineHandler?(decodeOutput(line))
     }
 }
