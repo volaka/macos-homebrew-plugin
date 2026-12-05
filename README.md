@@ -111,6 +111,9 @@ Sources/
     Models.swift          # BrewPackage, BrewCask, PackageMenuInfo
     BrewService.swift     # Runs brew outdated --json=v2
     UpgradeService.swift  # Runs brew upgrade [package]
+    ProcessRunner.swift   # Subprocess output streaming and cancellation
+    BrewLock.swift        # One brew operation at a time
+    LogService.swift      # Daily activity log
     UpdateChecker.swift   # Scheduling, @Published state
     AppSettings.swift     # UserDefaults-backed settings
     DailySchedule.swift   # Wall-clock daily schedule helper
@@ -121,7 +124,7 @@ Sources/
     UpgradeWindowController.swift
     SettingsView.swift
 Tests/
-  BrewNotifierTests/      # 28 unit tests
+  BrewNotifierTests/      # Unit tests
 ```
 
 ## Settings

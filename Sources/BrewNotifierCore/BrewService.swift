@@ -49,7 +49,9 @@ public final class BrewService: Sendable {
     }
 
     /// Same as fetchOutdated but streams stderr lines to progressHandler as they arrive.
+    /// `onStart` is called once any other `brew` operation has finished and this one begins.
     public func fetchOutdatedWithProgress(
+        onStart: (@Sendable () -> Void)? = nil,
         progressHandler: ((String) -> Void)?
     ) async throws -> (formulae: [BrewPackage], casks: [BrewCask]) {
         if let stubbed = stubbedOutput {
@@ -60,56 +62,26 @@ public final class BrewService: Sendable {
             throw BrewServiceError.brewNotFound
         }
 
-        return try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global().async {
-                do {
-                    let process = Process()
-                    process.executableURL = URL(fileURLWithPath: brew)
-                    process.arguments = ["outdated", "--json=v2"]
-
-                    let outputPipe = Pipe()
-                    let errorPipe = Pipe()
-                    process.standardOutput = outputPipe
-                    process.standardError = errorPipe
-
-                    if let handler = progressHandler {
-                        errorPipe.fileHandleForReading.readabilityHandler = { handle in
-                            let data = handle.availableData
-                            guard !data.isEmpty,
-                                  let text = String(data: data, encoding: .utf8) else { return }
-                            for line in text.components(separatedBy: "\n") where !line.isEmpty {
-                                handler(line)
-                            }
-                        }
-                    }
-
-                    try process.run()
-                    process.waitUntilExit()
-
-                    errorPipe.fileHandleForReading.readabilityHandler = nil
-
-                    let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
-
-                    if process.terminationStatus != 0 {
-                        let errMsg = String(
-                            data: errorPipe.fileHandleForReading.readDataToEndOfFile(),
-                            encoding: .utf8
-                        ) ?? "unknown"
-                        continuation.resume(throwing: BrewServiceError.executionFailed(errMsg))
-                        return
-                    }
-
-                    do {
-                        let result = try self.parse(outputData)
-                        continuation.resume(returning: result)
-                    } catch {
-                        continuation.resume(throwing: error)
-                    }
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
+        try await BrewLock.shared.acquire()
+        let result: ProcessResult
+        do {
+            onStart?()
+            result = try await ProcessRunner.run(
+                executable: brew,
+                arguments: ["outdated", "--json=v2"],
+                streamStandardOutput: false,
+                lineHandler: progressHandler
+            )
+        } catch {
+            await BrewLock.shared.release()
+            throw error
         }
+        await BrewLock.shared.release()
+
+        guard result.status == 0 else {
+            throw BrewServiceError.executionFailed(result.failureSummary)
+        }
+        return try parse(result.standardOutput)
     }
 
     private func parse(_ data: Data) throws -> (formulae: [BrewPackage], casks: [BrewCask]) {

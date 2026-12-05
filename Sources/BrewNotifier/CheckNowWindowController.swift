@@ -2,7 +2,7 @@ import AppKit
 import BrewNotifierCore
 
 @MainActor
-final class CheckNowWindowController: NSWindowController {
+final class CheckNowWindowController: NSWindowController, NSWindowDelegate {
     private let service: BrewService
     private let onComplete: (([BrewPackage], [BrewCask]) -> Void)?
 
@@ -28,6 +28,7 @@ final class CheckNowWindowController: NSWindowController {
         panel.center()
 
         super.init(window: panel)
+        panel.delegate = self
         buildUI(panel: panel)
     }
 
@@ -43,7 +44,7 @@ final class CheckNowWindowController: NSWindowController {
         spinner.translatesAutoresizingMaskIntoConstraints = false
         spinner.startAnimation(nil)
 
-        statusLabel = NSTextField(labelWithString: "Checking for updates…")
+        statusLabel = NSTextField(labelWithString: "Waiting for another brew operation…")
         statusLabel.font = .systemFont(ofSize: 13)
         statusLabel.alignment = .center
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -99,9 +100,11 @@ final class CheckNowWindowController: NSWindowController {
         // The task holds `self` strongly until it finishes, so the progress handler can too.
         checkTask = Task {
             do {
-                let result = try await service.fetchOutdatedWithProgress { line in
-                    Task { @MainActor in self.appendLog(line) }
-                }
+                let result = try await service.fetchOutdatedWithProgress(onStart: {
+                    DispatchQueue.main.async { self.statusLabel.stringValue = "Checking for updates…" }
+                }, progressHandler: { line in
+                    DispatchQueue.main.async { self.appendLog(line) }
+                })
                 let total = result.formulae.count + result.casks.count
                 spinner.stopAnimation(nil)
                 spinner.isHidden = true
@@ -110,6 +113,8 @@ final class CheckNowWindowController: NSWindowController {
                     : "✅ All packages up to date"
                 actionButton.title = "Done"
                 onComplete?(result.formulae, result.casks)
+            } catch is CancellationError {
+                // The window is already closed.
             } catch {
                 spinner.stopAnimation(nil)
                 spinner.isHidden = true
@@ -130,7 +135,11 @@ final class CheckNowWindowController: NSWindowController {
     }
 
     @objc private func cancelOrClose() {
-        checkTask?.cancel()
         close()
+    }
+
+    /// Both the Cancel button and the title bar's close button end up here.
+    func windowWillClose(_ notification: Notification) {
+        checkTask?.cancel()
     }
 }

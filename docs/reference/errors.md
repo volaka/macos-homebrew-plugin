@@ -7,8 +7,9 @@
 | `Upgrade failed: …` | `brew upgrade` exited with an error | [Diagnose the failure](../how-to/troubleshoot.md#a-check-or-upgrade-fails) |
 | `Failed to parse brew output: …` | BrewNotifier could not read Homebrew's reply | Run `brew update`, retry, and report an issue if it persists |
 
-The text after `brew failed:` or `Upgrade failed:` can be short or empty. The detail is in
-the window's output area and, for logged events, in the [log](../how-to/read-logs.md).
+The text after `brew failed:` or `Upgrade failed:` is the first `Error:` line from Homebrew,
+otherwise its last line of error output, or `exit status N` if it printed none. The full output
+is in the window's output area and, for logged events, in the [log](../how-to/read-logs.md).
 
 ## Where errors appear
 
