@@ -31,7 +31,7 @@ From the source folder:
 just serve-release
 ```
 
-This needs [`just`](https://github.com/casey/just). It builds a release version, replaces
+This needs [`just`](https://github.com/casey/just). It builds a release version with `scripts/build-app.sh`, replaces
 `/Applications/BrewNotifier.app`, installs a LaunchAgent and starts the app.
 
 If `BrewNotifier.app` is already in `/Applications`, you can set up the LaunchAgent by hand:

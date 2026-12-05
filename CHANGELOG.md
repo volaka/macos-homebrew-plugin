@@ -6,6 +6,39 @@ All notable changes to BrewNotifier are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+### Added
+- Package kinds and pinning. Pinned formulae show as disabled rows marked `(pinned)` and are
+  left out of the badge and **Update All**.
+- A confirmation alert before upgrading, with **Don't ask again**, and an **Ask before
+  upgrading** switch under a new **Upgrades** section in Settings (`confirmBeforeUpgrading`).
+- Menu states **Checking…**, **Check failed. See Settings** (with a ` !` badge) and **All
+  packages up to date**, a **Last checked** row and an **Update All (N)** item.
+- **About BrewNotifier** menu item.
+- Overdue checks run when the Mac wakes.
+- A prompt when you quit during an upgrade, followed by stopping `brew`.
+- App icon.
+- `BrewNotifier --version`.
+- `scripts/build-app.sh`, used by the Homebrew install, `just serve-release` and `just package`.
+- `just bump` and `just release` for versioning and releasing.
+- Swift strict concurrency checking on every target.
+
+### Changed
+- **Update All** upgrades only the listed packages (not ignored, not pinned), by name, as
+  `brew upgrade --formula …` then `brew upgrade --cask …`.
+- Single upgrades use `--formula` or `--cask`, so a formula and a cask with the same name are
+  never confused.
+- The check scheduler was rewritten. Interval waits count from the last scheduled start, and
+  changing the schedule always leaves exactly one pending wait.
+- Changes to the ignore list apply at once, without a new check.
+- Docs and README were brought in line with all of the above.
+
+### Fixed
+- The menu no longer says **All packages up to date** before a check has succeeded, or after a
+  failed check with no results.
+- Quitting during an upgrade no longer leaves `brew` running.
+
 ## [0.2.0]
 
 ### Changed
@@ -29,6 +62,7 @@ First tagged version.
 - Log files in `~/Library/Logs/BrewNotifier`.
 - Installation through the `volaka/tap` Homebrew tap.
 
-[Unreleased]: https://github.com/volaka/macos-homebrew-plugin/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/volaka/macos-homebrew-plugin/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/volaka/macos-homebrew-plugin/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/volaka/macos-homebrew-plugin/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/volaka/macos-homebrew-plugin/releases/tag/v0.1.0
