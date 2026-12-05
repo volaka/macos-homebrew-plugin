@@ -61,7 +61,9 @@ extension StatusBarController {
 
     @objc func upgradePackage(_ sender: NSMenuItem) {
         guard let info = sender.representedObject as? PackageMenuInfo else { return }
-        if let existing = upgradeWindowControllers[info.name] {
+        // Keyed by kind too: a formula and a cask may share a name.
+        let windowKey = "\(info.kind.rawValue):\(info.name)"
+        if let existing = upgradeWindowControllers[windowKey] {
             existing.window?.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
@@ -72,17 +74,16 @@ extension StatusBarController {
             target: .single(name: info.name, kind: info.kind, from: info.installed, newVersion: info.current),
             onComplete: { [weak self] in self?.checker.checkNow() }
         )
-        upgradeWindowControllers[info.name] = windowController
+        upgradeWindowControllers[windowKey] = windowController
         windowController.showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
         windowController.startUpgrade()
-        let packageName = info.name
         NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification,
             object: windowController.window,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { _ = self?.upgradeWindowControllers.removeValue(forKey: packageName) }
+            MainActor.assumeIsolated { _ = self?.upgradeWindowControllers.removeValue(forKey: windowKey) }
         }
     }
 
@@ -93,7 +94,7 @@ extension StatusBarController {
             return
         }
         let plan = UpdateAllPlan(packages: checker.outdatedFormulae + checker.outdatedCasks)
-        guard plan.count > 0 else { return }
+        guard !(plan.formulae.isEmpty && plan.casks.isEmpty) else { return }
         guard confirmUpgrade(UpgradeConfirmation.all(names: plan.formulae + plan.casks)) else { return }
         let windowController = UpgradeWindowController(
             target: .all(formulae: plan.formulae, casks: plan.casks),
