@@ -6,7 +6,7 @@
 xcuserdata/
 *.xcworkspace
 DerivedData/
-docs/
+site/
 .vscode/
 .claude/
 .idea/

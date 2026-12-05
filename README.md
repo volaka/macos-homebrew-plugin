@@ -2,6 +2,8 @@
 
 A macOS menu bar app that tracks outdated Homebrew packages and lets you upgrade them without leaving the menu bar.
 
+**[User documentation](https://volaka.github.io/macos-homebrew-plugin/)**: tutorial, how-to guides, reference and explanation.
+
 ## Screenshots
 
 | Menu bar | Main menu | Package list |

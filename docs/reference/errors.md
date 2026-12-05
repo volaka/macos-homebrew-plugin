@@ -1,0 +1,20 @@
+# Error messages
+
+| Message | Cause | What to do |
+|---|---|---|
+| `Homebrew not found. Please install it at https://brew.sh` | No `brew` at either [standard path](brew-commands.md#which-brew-is-used) | [Check your installation](../how-to/troubleshoot.md#homebrew-not-found) |
+| `brew failed: …` | `brew outdated` exited with an error | [Diagnose the failure](../how-to/troubleshoot.md#a-check-or-upgrade-fails) |
+| `Upgrade failed: …` | `brew upgrade` exited with an error | [Diagnose the failure](../how-to/troubleshoot.md#a-check-or-upgrade-fails) |
+| `Failed to parse brew output: …` | BrewNotifier could not read Homebrew's reply | Run `brew update`, retry, and report an issue if it persists |
+
+The text after `brew failed:` or `Upgrade failed:` can be short or empty. The detail is in
+the window's output area and, for logged events, in the [log](../how-to/read-logs.md).
+
+## Where errors appear
+
+| Source | Shown in |
+|---|---|
+| Check window or upgrade window | That window's status line |
+| Launch, scheduled or Settings check | Bottom of the Settings window, and the log |
+
+A failed check leaves the previous list in place. BrewNotifier sends no system notifications.

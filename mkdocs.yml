@@ -1,0 +1,72 @@
+site_name: BrewNotifier
+site_description: A macOS menu bar app that tracks outdated Homebrew packages and upgrades them.
+site_url: https://volaka.github.io/macos-homebrew-plugin/
+repo_url: https://github.com/volaka/macos-homebrew-plugin
+repo_name: volaka/macos-homebrew-plugin
+edit_uri: edit/main/docs/
+
+exclude_docs: |
+  superpowers/
+
+theme:
+  name: material
+  icon:
+    logo: material/beer-outline
+  features:
+    - navigation.tabs
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: brown
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: brown
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.keys
+
+nav:
+  - Home: index.md
+  - Tutorial:
+      - Install and run your first upgrade: tutorials/first-upgrade.md
+  - How-to guides:
+      - Run at login: how-to/run-at-login.md
+      - Upgrade packages: how-to/upgrade-packages.md
+      - Change the check schedule: how-to/change-schedule.md
+      - Ignore or hold back packages: how-to/ignore-packages.md
+      - Read the logs: how-to/read-logs.md
+      - Update or uninstall: how-to/update-or-uninstall.md
+      - Troubleshoot: how-to/troubleshoot.md
+  - Reference:
+      - Menu and windows: reference/menu.md
+      - Settings: reference/settings.md
+      - Files and log format: reference/files-and-logs.md
+      - Homebrew commands: reference/brew-commands.md
+      - Error messages: reference/errors.md
+  - Explanation:
+      - How checking works: explanation/checking-and-scheduling.md
+      - What ignoring means: explanation/ignoring.md
+
+validation:
+  anchors: warn
