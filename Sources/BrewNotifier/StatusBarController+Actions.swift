@@ -25,11 +25,12 @@ extension StatusBarController {
         alert.addButton(withTitle: "Cancel")
         alert.showsSuppressionButton = true
         alert.suppressionButton?.title = "Don't ask again"
-        let response = alert.runModal()
-        if alert.suppressionButton?.state == .on {
+        let confirmed = alert.runModal() == .alertFirstButtonReturn
+        // Only remember "Don't ask again" when the user actually went ahead.
+        if confirmed && alert.suppressionButton?.state == .on {
             settings.confirmBeforeUpgrading = false
         }
-        return response == .alertFirstButtonReturn
+        return confirmed
     }
 
     @objc func checkNow() {

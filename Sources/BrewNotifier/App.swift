@@ -54,9 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await controller.cancelAllOperations()
             self.finishTermination()
         }
-        // Safety net so a stuck brew process can never keep the app from quitting.
+        // Safety net so a stuck brew process can never keep the app from quitting. Longer than the
+        // ProcessRunner's interrupt → terminate → kill escalation (two 5 s grace periods).
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
             self.finishTermination()
         }
         return .terminateLater
