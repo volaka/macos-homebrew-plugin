@@ -42,6 +42,13 @@ final class MenuStateTests: XCTestCase {
         XCTAssertEqual(result.updateAllCount, 0)
     }
 
+    func testFailureAfterEarlierSuccessIsFlagged() {
+        XCTAssertTrue(state([StubPackage(name: "wget")], checked: when, error: "boom").lastCheckFailed)
+        XCTAssertTrue(state(checked: when, error: "boom").lastCheckFailed)
+        XCTAssertFalse(state(checked: when).lastCheckFailed)
+        XCTAssertFalse(state(error: "boom").lastCheckFailed, "nothing known yet: the title says so instead")
+    }
+
     func testListTitleAndBadge() {
         let result = state([StubPackage(name: "wget"), StubPackage(name: "git")], checked: when)
         XCTAssertEqual(result.updatesTitle, "Updates (2)")

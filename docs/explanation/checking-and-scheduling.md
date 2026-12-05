@@ -13,12 +13,12 @@ The list is a snapshot from the last successful check. It is refreshed:
 - when the app starts
 - on your schedule
 - when you use either **Check Now**
-- after an upgrade started in BrewNotifier succeeds or is cancelled
+- after an upgrade started in BrewNotifier finishes, fails or is cancelled
 - when your Mac wakes, if a scheduled check came due while it slept
 
 Upgrading in Terminal doesn't notify the app, so the number can lag until the next check.
 The menu's **Last checked** row shows how old the list is. If a check fails, the old list
-stays, so use **Check Now** when it matters.
+stays and the row says so: **Last check failed. Showing results from** _time_.
 
 Changing the ignore list does not need a check. BrewNotifier keeps Homebrew's full answer and
 filters it again at once.

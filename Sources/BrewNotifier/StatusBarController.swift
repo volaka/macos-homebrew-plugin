@@ -173,7 +173,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         updatesMenuItem?.title = state.updatesTitle
         updateSubmenu(showsList: state.showsPackageList)
         if let checked = checker.lastCheckedAt {
-            lastCheckedMenuItem?.title = "Last checked " + Self.timeFormatter.string(from: checked)
+            let time = Self.timeFormatter.string(from: checked)
+            lastCheckedMenuItem?.title = state.lastCheckFailed
+                ? "Last check failed. Showing results from \(time)"
+                : "Last checked \(time)"
             lastCheckedMenuItem?.isHidden = false
         }
         updateAllMenuItem?.title = "Update All (\(state.updateAllCount))"

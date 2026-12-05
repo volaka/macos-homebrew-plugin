@@ -7,12 +7,15 @@ public struct MenuState: Equatable {
     /// Non-pinned packages Update All would upgrade, whatever the search text.
     public let updateAllCount: Int
     public let showsPackageList: Bool
+    /// The latest check failed after an earlier one succeeded, so the list shown may be out of date.
+    public let lastCheckFailed: Bool
 
     public init(packages: [any BrewPackageProtocol], searchQuery: String, lastCheckedAt: Date?, lastError: String?) {
         let total = packages.count
         let upgradable = packages.filter { !$0.isPinned }.count
         updateAllCount = upgradable
         showsPackageList = total > 0
+        lastCheckFailed = lastError != nil && lastCheckedAt != nil
         if total > 0 {
             badgeTitle = upgradable > 0 ? " \(upgradable)" : ""
             if searchQuery.isEmpty {

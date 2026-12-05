@@ -16,7 +16,7 @@ A mug, with an optional badge beside it.
 |---|---|---|
 | **Search packages…** | | Filters the list by name, ignoring case |
 | Updates row | | Submenu of outdated packages. Its title is described below |
-| **Last checked** _time_ | | Greyed out. Shows when the last successful check finished. Hidden until one succeeds |
+| **Last checked** _time_ | | Greyed out. Shows when the last successful check finished, or **Last check failed. Showing results from** _time_. Hidden until one succeeds |
 | **About BrewNotifier** | | Opens the standard About window with the version |
 | **Check Now** | ++cmd+r++ | Opens the check window |
 | **Settings…** | ++cmd+comma++ | Opens [Settings](settings.md) |
@@ -39,7 +39,8 @@ labelled **Fetching…**.
 | **Results (x of y)** | Search text is entered. x match, out of y |
 
 **All packages up to date** is never shown before a successful check. If a check fails after an
-earlier one succeeded, the old list or **All packages up to date** stays.
+earlier one succeeded, the old list or **All packages up to date** stays, and the **Last checked**
+row changes to **Last check failed. Showing results from** _time_.
 
 **Update All (N)** counts the listed packages that are not pinned, whatever the search text.
 
@@ -87,7 +88,7 @@ Title: **Upgrading _name_** or **Upgrading All Packages**.
 | Succeeded | Updated to _version_, or All packages upgraded | Done |
 | Failed | An [error message](errors.md) | Close |
 
-**Cancel** and the close button stop the operation. After an upgrade succeeds or is
+**Cancel** and the close button stop the operation. After an upgrade succeeds, fails or is
 cancelled, the list is refreshed. Choosing the same upgrade again while its window is open
 brings that window forward.
 

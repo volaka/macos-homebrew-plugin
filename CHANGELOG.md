@@ -38,6 +38,8 @@ All notable changes to BrewNotifier are documented here. The format follows
 - The menu no longer says **All packages up to date** before a check has succeeded, or after a
   failed check with no results.
 - Quitting during an upgrade no longer leaves `brew` running.
+- A failed upgrade now refreshes the list, since some packages may have been upgraded.
+- A check that fails after an earlier success is shown in the menu instead of only in Settings.
 
 ## [0.2.0]
 

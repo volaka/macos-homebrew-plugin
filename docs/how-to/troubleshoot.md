@@ -38,8 +38,8 @@ BrewNotifier looks only for `/opt/homebrew/bin/brew` and `/usr/local/bin/brew`. 
 No check has succeeded yet, and the last one failed. The badge shows ` !`. Open
 **Settings…** to read the error, then see the next section.
 
-If an earlier check succeeded, the old list stays and no failure message appears in the menu.
-The error is still shown in Settings.
+If an earlier check succeeded, the old list stays and the row under it reads
+**Last check failed. Showing results from** _time_. The error is shown in Settings.
 
 ## A check or upgrade fails
 
@@ -47,7 +47,8 @@ The error is still shown in Settings.
 2. Run the same command in Terminal: `brew outdated` or `brew upgrade <name>`.
 3. Run `brew doctor` and fix what it reports.
 
-After a failed upgrade the list is not refreshed automatically; choose **Check Now**.
+After an upgrade fails, BrewNotifier checks again, because some packages may have been
+upgraded before the failure.
 If **Update All** fails for one package, the rest are still attempted.
 
 ## A window says "Waiting for another brew operation…"

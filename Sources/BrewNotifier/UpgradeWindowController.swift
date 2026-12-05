@@ -174,6 +174,8 @@ final class UpgradeWindowController: NSWindowController, NSWindowDelegate {
                 spinner.isHidden = true
                 statusLabel.stringValue = "❌ \(error.localizedDescription)"
                 actionButton.title = "Close"
+                // Some packages may have been upgraded before the failure, so refresh the list.
+                onComplete?()
             }
         }
     }
