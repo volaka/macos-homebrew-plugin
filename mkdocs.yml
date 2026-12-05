@@ -5,30 +5,41 @@ repo_url: https://github.com/volaka/macos-homebrew-plugin
 repo_name: volaka/macos-homebrew-plugin
 edit_uri: edit/main/docs/
 
+copyright: !ENV [DOCS_RELEASE_NOTE, ""]
+
 exclude_docs: |
   superpowers/
 
 theme:
   name: material
   variant: modern
-  icon:
-    logo: lucide/beer
+  logo: images/logo.png
   features:
     - navigation.sections
+    - navigation.indexes
     - navigation.footer
+    - navigation.top
     - content.code.copy
     - search.highlight
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
+      primary: custom
+      accent: custom
       toggle:
         icon: lucide/moon
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
+      primary: custom
+      accent: custom
       toggle:
         icon: lucide/sun
         name: Switch to light mode
+
+extra_css:
+  - stylesheets/family.css
+  - stylesheets/accent.css
 
 markdown_extensions:
   - admonition
@@ -44,7 +55,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Tutorial:
+  - Tutorials:
       - Install and run your first upgrade: tutorials/first-upgrade.md
   - How-to guides:
       - Run at login: how-to/run-at-login.md
