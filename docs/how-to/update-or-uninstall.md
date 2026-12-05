@@ -11,7 +11,9 @@
     ```
 
     BrewNotifier can also list and upgrade itself like any other formula. Run the
-    `restart` command afterwards so the new version is the one running.
+    `restart` command afterwards so the new version is the one running. To see which version
+    you have, choose **About BrewNotifier** from the menu, or run
+    `$(brew --prefix)/opt/brewnotifier/BrewNotifier.app/Contents/MacOS/BrewNotifier --version`.
 
 === "From source"
 

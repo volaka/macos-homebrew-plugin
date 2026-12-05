@@ -9,9 +9,9 @@
 
 ## It says "All packages up to date" but Terminal disagrees
 
-1. Open **Settings…** and click **Check Now**. A red message at the bottom means the check
-   failed. The menu can show "up to date" if no check has succeeded since the app started.
-2. A check may still be running, particularly just after launch.
+1. Look at **Last checked** in the menu. The list is only as new as that time.
+2. Choose **Check Now**. If the check fails, the menu says **Check failed. See Settings**
+   and Settings shows the error in red.
 3. Look at your [ignore list](ignore-packages.md).
 4. Casks that update themselves are not listed by default. See below.
 
@@ -33,18 +33,32 @@ This also affects `brew outdated` and `brew upgrade` in Terminal. If you set
 BrewNotifier looks only for `/opt/homebrew/bin/brew` and `/usr/local/bin/brew`. Run
 `which brew`. If it prints another location, BrewNotifier cannot use that installation.
 
+## The menu says "Check failed. See Settings"
+
+No check has succeeded yet, and the last one failed. The badge shows ` !`. Open
+**Settings…** to read the error, then see the next section.
+
+If an earlier check succeeded, the old list stays and the row under it reads
+**Last check failed. Showing results from** _time_. The error is shown in Settings.
+
 ## A check or upgrade fails
 
 1. Read the output in the window, or [the log](read-logs.md).
 2. Run the same command in Terminal: `brew outdated` or `brew upgrade <name>`.
 3. Run `brew doctor` and fix what it reports.
 
-After a failed upgrade the list is not refreshed automatically; choose **Check Now**.
+After an upgrade fails, BrewNotifier checks again, because some packages may have been
+upgraded before the failure.
+If **Update All** fails for one package, the rest are still attempted.
 
 ## A window says "Waiting for another brew operation…"
 
 BrewNotifier is finishing an earlier check or upgrade. It continues by itself. Closing the
 waiting window cancels only that one.
+
+## I turned off the upgrade confirmation
+
+In **Settings…**, turn on **Ask before upgrading** under **Upgrades**.
 
 ## Another `brew` process is already running
 

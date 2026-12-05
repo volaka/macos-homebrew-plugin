@@ -6,8 +6,14 @@ public enum ScheduleMode: String {
     case daily
 }
 
+@MainActor
 public final class AppSettings: ObservableObject {
-    public static let shared = AppSettings()
+    /// Log settings shared with `LogService.shared`, readable from any thread.
+    public nonisolated static let sharedLogConfiguration = LogConfiguration()
+    public static let shared = AppSettings(logConfiguration: sharedLogConfiguration)
+
+    /// Mirror of `logRetentionDays` and `logDirectoryPath` for `LogService`.
+    public nonisolated let logConfiguration: LogConfiguration
 
     @Published public var checkIntervalMinutes: Int {
         didSet { defaults.set(checkIntervalMinutes, forKey: Keys.checkInterval) }
@@ -26,11 +32,22 @@ public final class AppSettings: ObservableObject {
     }
 
     @Published public var logRetentionDays: Int {
-        didSet { defaults.set(logRetentionDays, forKey: Keys.logRetentionDays) }
+        didSet {
+            defaults.set(logRetentionDays, forKey: Keys.logRetentionDays)
+            logConfiguration.retentionDays = logRetentionDays
+        }
     }
 
     @Published public var logDirectoryPath: String? {
-        didSet { defaults.set(logDirectoryPath, forKey: Keys.logDirectoryPath) }
+        didSet {
+            defaults.set(logDirectoryPath, forKey: Keys.logDirectoryPath)
+            logConfiguration.directoryPath = logDirectoryPath
+        }
+    }
+
+    /// Whether to ask before a single upgrade or Update All. Defaults to `true`.
+    @Published public var confirmBeforeUpgrading: Bool {
+        didSet { defaults.set(confirmBeforeUpgrading, forKey: Keys.confirmBeforeUpgrading) }
     }
 
     private let defaults: UserDefaults
@@ -42,10 +59,12 @@ public final class AppSettings: ObservableObject {
         static let ignoredPackages = "ignoredPackages"
         static let logRetentionDays = "logRetentionDays"
         static let logDirectoryPath = "logDirectoryPath"
+        static let confirmBeforeUpgrading = "confirmBeforeUpgrading"
     }
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: UserDefaults = .standard, logConfiguration: LogConfiguration = LogConfiguration()) {
         self.defaults = defaults
+        self.logConfiguration = logConfiguration
 
         let storedInterval = defaults.integer(forKey: Keys.checkInterval)
         checkIntervalMinutes = storedInterval > 0 ? storedInterval : 60
@@ -62,5 +81,9 @@ public final class AppSettings: ObservableObject {
         logRetentionDays = storedRetention ?? 30
 
         logDirectoryPath = defaults.string(forKey: Keys.logDirectoryPath)
+
+        confirmBeforeUpgrading = defaults.object(forKey: Keys.confirmBeforeUpgrading) as? Bool ?? true
+        logConfiguration.retentionDays = logRetentionDays
+        logConfiguration.directoryPath = logDirectoryPath
     }
 }

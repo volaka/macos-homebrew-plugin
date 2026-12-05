@@ -14,10 +14,15 @@ Open the mug menu and choose **Settings…**. Changes under **Schedule** take ef
 
 ## Check right now
 
-Changing the schedule does not run a check. Either:
+Changing the schedule does not run a check. It restarts the wait, counting from the change. Either:
 
 - choose **Check Now** in the menu to watch it in a window, or
 - click **Check Now** in Settings to run it quietly and record it in the log.
+
+## After your Mac sleeps
+
+A sleeping Mac does not check. When it wakes, BrewNotifier runs a check at once if one came
+due while it slept, then starts a new wait. If nothing was due, it just starts a new wait.
 
 ## Use an interval the picker doesn't offer
 

@@ -9,10 +9,13 @@ outdated, and lets you upgrade them from the menu.
 
 - Shows the number of available updates next to a mug icon in the menu bar
 - Lists formulae and casks with their installed and latest versions
+- Shows pinned packages as disabled rows, and leaves them out of the count
 - Filters the list as you type
-- Upgrades one package or all of them, with live `brew` output
-- Checks every few minutes or hours, or once a day
-- Hides packages you choose to ignore
+- Upgrades one package, or everything listed, with live `brew` output
+- Asks before upgrading, unless you turn that off
+- Checks every few minutes or hours, or once a day, and catches up after your Mac wakes
+- Shows when the last check succeeded
+- Hides packages you choose to ignore, straight away
 - Keeps a daily log of checks and upgrades
 
 ## Requirements
@@ -28,7 +31,7 @@ brew install volaka/tap/brewnotifier
 brew services start volaka/tap/brewnotifier
 ```
 
-There is no prebuilt download. The [tutorial](tutorials/first-upgrade.md) walks you through these steps.
+There is no prebuilt download. Homebrew builds the app with `scripts/build-app.sh`. The [tutorial](tutorials/first-upgrade.md) walks you through these steps.
 
 ## Where to go
 

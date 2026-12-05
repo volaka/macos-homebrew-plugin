@@ -8,6 +8,7 @@
 | `~/Library/LaunchAgents/sh.brew.brewnotifier.plist` | Starts it at login, Homebrew services |
 | `$(brew --prefix)/var/log/brewnotifier.log` | Output of the app process, Homebrew services |
 | `/Applications/BrewNotifier.app` | The app, source install |
+| `BrewNotifier.app/Contents/Resources/AppIcon.icns` | The app icon |
 | `~/Library/LaunchAgents/com.volaka.BrewNotifier.plist` | Starts it at login, source install |
 | `~/Library/Logs/BrewNotifier/runtime-YYYY-MM-DD.log` | Daily activity log |
 | `~/Library/Logs/BrewNotifier/launchagent.log` | Output of the app process, source install |
@@ -24,7 +25,7 @@ restarted if it quits.
 |---|---|
 | Check at launch, on schedule, from Settings, or after an upgrade | `FETCH` |
 | Upgrade of one package | `UPGRADE` |
-| Update All | `UPGRADE_ALL` |
+| Update All | `UPGRADE_ALL`. When both formulae and casks are upgraded, each `brew` command is logged as a `Running:` line |
 | Check from the menu's **Check Now** window | Not logged |
 
 An event is filed under the date it started.
@@ -33,7 +34,7 @@ An event is filed under the date it started.
 
 ```text
 --- UPGRADE 2026-03-02 09:15:04 [wget 1.24.5 -> 1.25.0] ---
-Running: brew upgrade wget
+Running: brew upgrade --formula wget
 === Output ===
 ...output from brew...
 === Result ===

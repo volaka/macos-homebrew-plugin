@@ -12,15 +12,22 @@ A macOS menu bar app that tracks outdated Homebrew packages and lets you upgrade
 
 ## Features
 
-- **Badge count** on the menu bar icon showing how many packages have updates
+- **Badge count** on the menu bar icon showing how many packages can be upgraded (pinned and ignored ones are not counted; ` !` means the last check failed)
 - **Package list** with formulae and casks grouped separately, showing installed → latest version
-- **Search** to filter packages by name — filters live as you type
-- **Check Now** — opens a popup with live `brew outdated` output and a summary when done
-- **Upgrade individual packages** — click any package to open an upgrade popup with live `brew upgrade` output
-- **Update All** — runs `brew upgrade` with live output in a popup
-- **Auto-refresh** — after any upgrade completes, the outdated list is automatically refreshed
-- **Scheduled checks** — interval-based (every N minutes) or daily at a configured hour
-- **Ignored packages** — exclude packages from the outdated list via Settings
+- **Pinned packages** shown as disabled rows marked `(pinned)`
+- **Search** to filter packages by name, live as you type
+- **Menu states**: **Checking…**, **Check failed. See Settings**, **All packages up to date** (only after a successful check) and a **Last checked** time
+- **Check Now** opens a popup with live `brew outdated` output and a summary when done
+- **Upgrade individual packages** with `brew upgrade --formula|--cask <name>` and live output
+- **Update All (N)** upgrades only the listed packages by name (not ignored, not pinned), formulae first and then casks
+- **Confirmation** before an upgrade, with a **Don't ask again** box (**Ask before upgrading** in Settings)
+- **Auto-refresh** after any upgrade completes
+- **Scheduled checks**, either every N minutes or daily at a set hour, with an overdue check run when the Mac wakes
+- **Ignored packages**, hidden immediately when you change the list in Settings
+- **Quit protection**: quitting during an upgrade asks first, then stops `brew`
+- **About BrewNotifier** and `BrewNotifier --version`
+
+See the [CHANGELOG](CHANGELOG.md) for what changed in each release.
 
 ## Requirements
 
@@ -34,7 +41,7 @@ brew install volaka/tap/brewnotifier
 brew services start volaka/tap/brewnotifier
 ```
 
-Homebrew builds the app on your Mac, so Xcode is required.
+Homebrew builds the app on your Mac with `scripts/build-app.sh`, so Xcode is required.
 
 ## Build & Run
 
@@ -107,31 +114,50 @@ launchctl unload ~/Library/LaunchAgents/com.volaka.BrewNotifier.plist
 
 ```
 Sources/
-  BrewNotifierCore/       # Library — business logic, testable
-    Models.swift          # BrewPackage, BrewCask, PackageMenuInfo
-    BrewService.swift     # Runs brew outdated --json=v2
-    UpgradeService.swift  # Runs brew upgrade [package]
-    ProcessRunner.swift   # Subprocess output streaming and cancellation
-    BrewLock.swift        # One brew operation at a time
-    LogService.swift      # Daily activity log
-    UpdateChecker.swift   # Scheduling, @Published state
-    AppSettings.swift     # UserDefaults-backed settings
-    DailySchedule.swift   # Wall-clock daily schedule helper
-  BrewNotifier/           # Executable — AppKit UI
-    App.swift             # AppDelegate entry point
+  BrewNotifierCore/        # Library: business logic, testable
+    AppSettings.swift      # UserDefaults-backed settings
+    BrewLock.swift         # One brew operation at a time
+    BrewService.swift      # Runs brew outdated --json=v2
+    DailySchedule.swift    # Wall-clock daily schedule helper
+    LogService.swift       # Daily activity log
+    MenuState.swift        # Menu titles, badge, Update All plan, confirmation text
+    Models.swift           # BrewPackage, BrewCask, PackageKind, PackageMenuInfo
+    ProcessRunner.swift    # Subprocess output streaming and cancellation
+    UpdateChecker.swift    # Scheduler, check state, ignore list filtering
+    UpgradeService.swift   # Runs brew upgrade --formula|--cask <names>
+    Version.swift          # AppVersion.current, set by `just bump`
+  BrewNotifier/            # Executable: AppKit UI
+    App.swift              # Entry point, --version, wake and quit handling
     StatusBarController.swift
+    StatusBarController+Actions.swift
     CheckNowWindowController.swift
     UpgradeWindowController.swift
     SettingsView.swift
+    Info.plist
 Tests/
-  BrewNotifierTests/      # Unit tests
+  BrewNotifierTests/       # Unit tests
+packaging/
+  AppIcon.icns             # App icon
+scripts/
+  build-app.sh             # Assembles and ad-hoc signs BrewNotifier.app
+  make-icon.swift          # Draws the icon (just icon)
+  com.volaka.BrewNotifier.plist.template
 ```
+
+## Releasing
+
+`just bump X.Y.Z` sets the version in `Info.plist` and `Version.swift`. Add a `## [X.Y.Z]`
+section to `CHANGELOG.md`, merge to `main`, then `just release X.Y.Z` tags, publishes the
+GitHub release and updates the Homebrew tap.
 
 ## Settings
 
 Open Settings from the menu bar (⌘,):
 
-- **Check interval** — how often to check for updates (interval mode)
-- **Schedule mode** — interval (every N minutes) or daily (once at a configured hour)
-- **Daily start hour** — hour of day for daily checks (e.g. 9 = 9 AM)
-- **Ignored packages** — packages to exclude from the outdated list
+- **Mode**: every interval (every N minutes) or once daily
+- **Check every**: 15 minutes, 30 minutes, 1 hour, 2 hours or 6 hours (interval mode)
+- **Start at**: hour of day for daily checks (for example 9 AM)
+- **Ignored Packages**: names hidden from the list, applied immediately
+- **Ask before upgrading**: confirm before an upgrade or Update All (on by default; key `confirmBeforeUpgrading`)
+- **Logs**: retention in days and **Open in Finder**
+- **Check Now**: run a check without a window

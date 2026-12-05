@@ -5,6 +5,7 @@ import BrewNotifierCore
 final class CheckNowWindowController: NSWindowController, NSWindowDelegate {
     private let service: BrewService
     private let onComplete: (([BrewPackage], [BrewCask]) -> Void)?
+    private let onFailure: ((String) -> Void)?
 
     private var spinner: NSProgressIndicator!
     private var logView: NSTextView!
@@ -12,10 +13,18 @@ final class CheckNowWindowController: NSWindowController, NSWindowDelegate {
     private var actionButton: NSButton!
     private var checkTask: Task<Void, Never>?
 
+    /// Cancels the check and waits until it has stopped.
+    func cancelAndWait() async {
+        checkTask?.cancel()
+        await checkTask?.value
+    }
+
     init(service: BrewService = BrewService(),
-         onComplete: (([BrewPackage], [BrewCask]) -> Void)? = nil) {
+         onComplete: (([BrewPackage], [BrewCask]) -> Void)? = nil,
+         onFailure: ((String) -> Void)? = nil) {
         self.service = service
         self.onComplete = onComplete
+        self.onFailure = onFailure
 
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
@@ -120,6 +129,7 @@ final class CheckNowWindowController: NSWindowController, NSWindowDelegate {
                 spinner.isHidden = true
                 statusLabel.stringValue = "❌ \(error.localizedDescription)"
                 actionButton.title = "Close"
+                onFailure?(error.localizedDescription)
             }
         }
     }

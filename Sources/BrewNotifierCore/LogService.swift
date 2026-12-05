@@ -1,8 +1,8 @@
 import Foundation
 
-public enum EventType {
+public enum EventType: Sendable {
     case fetch
-    case upgrade(String)   // detail string e.g. "wget 1.21.3 -> 1.21.4"
+    case upgrade(String, kind: PackageKind? = nil)   // detail e.g. "wget 1.21.3 -> 1.21.4"
     case upgradeAll
 
     public var label: String {
@@ -16,35 +16,60 @@ public enum EventType {
     var command: String {
         switch self {
         case .fetch: return "brew outdated --json=v2"
-        case .upgrade(let detail):
+        case .upgrade(let detail, let kind):
             let pkg = detail.components(separatedBy: " ").first ?? detail
-            return "brew upgrade \(pkg)"
+            return "brew upgrade " + (kind.map { "--\($0.rawValue) " } ?? "") + pkg
         case .upgradeAll: return "brew upgrade"
         }
     }
 
     var detail: String? {
-        if case .upgrade(let detail) = self { return detail }
+        if case .upgrade(let detail, _) = self { return detail }
         return nil
     }
 }
 
-public enum EventResult {
+public enum EventResult: Sendable {
     case success(String)
     case failure(EventType, String)  // originating type + error message
 }
 
-public struct EventHandle {
+public struct EventHandle: Sendable {
     let type: EventType
     let startTime: Date
 }
 
-public final class LogService {
+/// Thread-safe copy of the log-related settings, so `LogService` can read them on its private queue
+/// while `AppSettings` stays main-actor isolated. `AppSettings` writes to it whenever a value changes.
+public final class LogConfiguration: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storedRetentionDays: Int
+    private var storedDirectoryPath: String?
+
+    public init(retentionDays: Int = 30, directoryPath: String? = nil) {
+        storedRetentionDays = retentionDays
+        storedDirectoryPath = directoryPath
+    }
+
+    public var retentionDays: Int {
+        get { lock.withLock { storedRetentionDays } }
+        set { lock.withLock { storedRetentionDays = newValue } }
+    }
+
+    public var directoryPath: String? {
+        get { lock.withLock { storedDirectoryPath } }
+        set { lock.withLock { storedDirectoryPath = newValue } }
+    }
+}
+
+// Safe: all mutable work (file I/O, the date formatters) runs on the private serial `queue`;
+// the remaining stored properties are immutable `let`s and the configuration is lock-protected.
+public final class LogService: @unchecked Sendable {
     public static let shared = LogService()
 
     private let logDirectory: URL
     private let queue = DispatchQueue(label: "com.volaka.BrewNotifier.LogService")
-    private let settings: AppSettings
+    private let configuration: LogConfiguration
 
     private let dayFormatter: DateFormatter = {
         let fmt = DateFormatter()
@@ -73,13 +98,13 @@ public final class LogService {
         self.init(logDirectory: LogService.defaultLogDirectory)
     }
 
-    public init(logDirectory: URL, settings: AppSettings = .shared) {
+    public init(logDirectory: URL, configuration: LogConfiguration = AppSettings.sharedLogConfiguration) {
         self.logDirectory = logDirectory
-        self.settings = settings
+        self.configuration = configuration
     }
 
     public var resolvedLogDirectory: URL {
-        if let custom = settings.logDirectoryPath {
+        if let custom = configuration.directoryPath {
             return URL(fileURLWithPath: custom)
         }
         return logDirectory
@@ -148,7 +173,7 @@ public final class LogService {
 
     private func pruneOldFiles() {
         guard let cutoff = Calendar.current.date(
-            byAdding: .day, value: -(settings.logRetentionDays), to: Date()
+            byAdding: .day, value: -(configuration.retentionDays), to: Date()
         ) else { return }
 
         guard let files = try? FileManager.default.contentsOfDirectory(
