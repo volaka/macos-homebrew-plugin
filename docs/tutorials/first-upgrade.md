@@ -1,6 +1,6 @@
 # Install and run your first upgrade
 
-In this tutorial you will build BrewNotifier, install it, check for updates and upgrade
+In this tutorial you will install BrewNotifier with Homebrew, check for updates and upgrade
 one package. By the end the app will be running in your menu bar and starting at login.
 
 ## Before you start
@@ -11,42 +11,28 @@ You need macOS 13 or later and [Homebrew](https://brew.sh). Open Terminal and co
 brew --version
 ```
 
-## 1. Install the build tools
+## 1. Install Xcode
 
-If you don't have Xcode or its Command Line Tools, install the tools:
+Homebrew builds BrewNotifier on your Mac, which needs Xcode. If you don't have it, install it
+from the App Store and open it once to finish setting up.
 
-```bash
-xcode-select --install
-```
-
-Check that Swift is version 5.9 or later, then install [`just`](https://github.com/casey/just),
-which runs the project's install script:
+## 2. Install BrewNotifier
 
 ```bash
-swift --version
-brew install just
+brew install volaka/tap/brewnotifier
 ```
 
-## 2. Download the source
+Use the full name shown. It adds the `volaka/tap` tap and tells Homebrew you trust this
+formula from it. The build can take a minute or so.
+
+## 3. Start it
 
 ```bash
-git clone https://github.com/volaka/macos-homebrew-plugin.git
-cd macos-homebrew-plugin
+brew services start volaka/tap/brewnotifier
 ```
 
-## 3. Build and install
-
-```bash
-just serve-release
-```
-
-The first build takes a little while. When it finishes you will see:
-
-```text
-BrewNotifier registered as login item and started.
-```
-
-The app is now in `/Applications`, running, and set to start whenever you log in.
+You will see a line beginning `Successfully started`. The app is now running, and will
+start whenever you log in.
 
 ## 4. Find the mug
 

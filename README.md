@@ -27,6 +27,15 @@ A macOS menu bar app that tracks outdated Homebrew packages and lets you upgrade
 - macOS 13 (Ventura) or later
 - [Homebrew](https://brew.sh) installed
 
+## Install
+
+```bash
+brew install volaka/tap/brewnotifier
+brew services start volaka/tap/brewnotifier
+```
+
+Homebrew builds the app on your Mac, so Xcode is required.
+
 ## Build & Run
 
 ```bash

@@ -1,19 +1,40 @@
 # Run BrewNotifier at login
 
-## Use `just` (recommended)
+## Installed with Homebrew
 
-From your copy of the source:
+Start the app and register it to start at login:
+
+```bash
+brew services start volaka/tap/brewnotifier
+```
+
+**Quit** stops the app until your next login. To start it again sooner:
+
+```bash
+brew services restart volaka/tap/brewnotifier
+```
+
+To stop it and no longer start it at login:
+
+```bash
+brew services stop volaka/tap/brewnotifier
+```
+
+## Built from source
+
+Use these instead if you work from a copy of the source. Don't use both methods, or two
+copies will run.
+
+From the source folder:
 
 ```bash
 just serve-release
 ```
 
-This builds a release version, replaces `/Applications/BrewNotifier.app`, installs a
-LaunchAgent and starts the app.
+This needs [`just`](https://github.com/casey/just). It builds a release version, replaces
+`/Applications/BrewNotifier.app`, installs a LaunchAgent and starts the app.
 
-## Set up the LaunchAgent by hand
-
-Use this if `BrewNotifier.app` is already in `/Applications`. Run these from the source folder:
+If `BrewNotifier.app` is already in `/Applications`, you can set up the LaunchAgent by hand:
 
 ```bash
 mkdir -p ~/Library/LaunchAgents ~/Library/Logs/BrewNotifier
@@ -22,15 +43,13 @@ sed "s|__HOME__|$HOME|g" scripts/com.volaka.BrewNotifier.plist.template \
 launchctl load ~/Library/LaunchAgents/com.volaka.BrewNotifier.plist
 ```
 
-## Start it again after quitting
-
-**Quit** stops the app until your next login. To start it sooner:
+To start it again after quitting:
 
 ```bash
 launchctl start com.volaka.BrewNotifier
 ```
 
-## Stop it starting at login
+To stop it starting at login:
 
 ```bash
 just unserve

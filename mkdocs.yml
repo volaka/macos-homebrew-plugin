@@ -45,6 +45,8 @@ markdown_extensions:
   - pymdownx.details
   - pymdownx.superfences
   - pymdownx.keys
+  - pymdownx.tabbed:
+      alternate_style: true
 
 nav:
   - Home: index.md

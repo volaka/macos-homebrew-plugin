@@ -25,8 +25,8 @@ Quit BrewNotifier, set the value in minutes, and start it again:
 
 ```bash
 defaults write com.volaka.BrewNotifier checkIntervalMinutes -int 720
-launchctl start com.volaka.BrewNotifier
+brew services restart volaka/tap/brewnotifier
 ```
 
-The picker may appear blank for a custom value. If you don't use the LaunchAgent, start
-the app from `/Applications` instead.
+The picker may appear blank for a custom value. If you built from source, start the app as
+described in [Run at login](run-at-login.md#built-from-source).

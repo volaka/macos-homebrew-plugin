@@ -2,7 +2,8 @@
 
 ## The mug icon is missing
 
-- Check that the app is running: `pgrep -x BrewNotifier`. If nothing prints, start it from `/Applications`.
+- Check that the app is running: `pgrep -x BrewNotifier`. If nothing prints,
+  [start it](run-at-login.md).
 - On a crowded menu bar, especially on a Mac with a notch, icons can be hidden. Quit some
   other menu bar apps.
 

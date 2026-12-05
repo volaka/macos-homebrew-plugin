@@ -19,9 +19,16 @@ outdated, and lets you upgrade them from the menu.
 
 - macOS 13 (Ventura) or later
 - [Homebrew](https://brew.sh) in its standard location (`/opt/homebrew` or `/usr/local`)
-- To build it: Git and Swift 5.9 or later (Xcode or its Command Line Tools)
+- [Xcode](https://developer.apple.com/xcode/), because Homebrew builds the app on your Mac
 
-There is no prebuilt download. You build BrewNotifier from source, which the tutorial walks you through.
+## Install
+
+```bash
+brew install volaka/tap/brewnotifier
+brew services start volaka/tap/brewnotifier
+```
+
+There is no prebuilt download. The [tutorial](tutorials/first-upgrade.md) walks you through these steps.
 
 ## Where to go
 

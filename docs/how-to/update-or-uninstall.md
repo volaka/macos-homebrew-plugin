@@ -1,38 +1,59 @@
 # Update or uninstall BrewNotifier
 
-## Update to the latest version
+## Update
 
-From your copy of the source:
+=== "Homebrew"
 
-```bash
-git pull
-just serve-release
-```
+    ```bash
+    brew update
+    brew upgrade volaka/tap/brewnotifier
+    brew services restart volaka/tap/brewnotifier
+    ```
+
+    BrewNotifier can also list and upgrade itself like any other formula. Run the
+    `restart` command afterwards so the new version is the one running.
+
+=== "From source"
+
+    ```bash
+    git pull
+    just serve-release
+    ```
 
 Your settings are kept.
 
 ## Uninstall
 
-1. Stop the app and unload the LaunchAgent (from the source folder):
+=== "Homebrew"
+
+    ```bash
+    brew services stop volaka/tap/brewnotifier
+    brew uninstall volaka/tap/brewnotifier
+    brew untap volaka/tap
+    ```
+
+=== "From source"
+
+    From the source folder:
 
     ```bash
     just unserve
-    ```
-
-2. Remove the LaunchAgent file and the app:
-
-    ```bash
     rm ~/Library/LaunchAgents/com.volaka.BrewNotifier.plist
     rm -rf /Applications/BrewNotifier.app
     ```
 
-3. Optionally remove your settings and logs:
+## Remove settings and logs
 
-    ```bash
-    defaults delete com.volaka.BrewNotifier
-    rm -rf ~/Library/Logs/BrewNotifier
-    ```
+Optional, for either method:
 
-    If you set a custom log folder, remove its `runtime-*.log` files yourself.
+```bash
+defaults delete com.volaka.BrewNotifier
+rm -rf ~/Library/Logs/BrewNotifier
+```
 
-Uninstalling BrewNotifier does not change Homebrew or any installed package.
+If you set a custom log folder, remove its `runtime-*.log` files yourself.
+
+## Move from a source install to Homebrew
+
+Follow the "From source" uninstall steps, then [install with Homebrew](../tutorials/first-upgrade.md).
+Keep your settings and logs; the Homebrew version uses the same ones.

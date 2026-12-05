@@ -4,13 +4,16 @@
 
 | Path | Contents |
 |---|---|
-| `/Applications/BrewNotifier.app` | The installed app |
-| `~/Library/LaunchAgents/com.volaka.BrewNotifier.plist` | Starts the app at login |
+| `$(brew --prefix)/opt/brewnotifier/BrewNotifier.app` | The app, Homebrew install |
+| `~/Library/LaunchAgents/sh.brew.brewnotifier.plist` | Starts it at login, Homebrew services |
+| `$(brew --prefix)/var/log/brewnotifier.log` | Output of the app process, Homebrew services |
+| `/Applications/BrewNotifier.app` | The app, source install |
+| `~/Library/LaunchAgents/com.volaka.BrewNotifier.plist` | Starts it at login, source install |
 | `~/Library/Logs/BrewNotifier/runtime-YYYY-MM-DD.log` | Daily activity log |
-| `~/Library/Logs/BrewNotifier/launchagent.log` | Output of the app process when started by the LaunchAgent |
+| `~/Library/Logs/BrewNotifier/launchagent.log` | Output of the app process, source install |
 | `~/Library/Preferences/com.volaka.BrewNotifier.plist` | [Settings](settings.md#preference-keys) |
 
-## LaunchAgent
+## LaunchAgent for source installs
 
 Label `com.volaka.BrewNotifier`. `RunAtLoad` is true and `KeepAlive` is false, so it is not
 restarted if it quits.
@@ -52,4 +55,4 @@ Upgrade failed: ...
 ## Retention
 
 When a logged event starts, `runtime-*.log` files older than the retention period are
-deleted. `launchagent.log` is not pruned.
+deleted. The app process logs are not pruned.
