@@ -40,7 +40,7 @@ final class ProcessHandlingTests: XCTestCase {
     func testUpgradeFailureReportsBrewsError() throws {
         let brew = try FakeBrew("echo 'Error: the real reason' >&2; echo 'trailing hint' >&2; sleep 1; exit 1")
         let result = finishes(within: 10) {
-            try await brew.upgradeService.upgradeWithProgress(package: "x") { _ in }
+            try await brew.upgradeService.upgradeWithProgress(package: "x", kind: .formula) { _ in }
         }
         XCTAssertThrowsError(try result?.get()) {
             XCTAssertEqual($0.localizedDescription, "Upgrade failed: Error: the real reason")
@@ -49,7 +49,7 @@ final class ProcessHandlingTests: XCTestCase {
 
     func testSilentFailureReportsExitStatus() throws {
         let brew = try FakeBrew("exit 7")
-        let result = finishes(within: 10) { try await brew.upgradeService.upgradeAllWithProgress { _ in } }
+        let result = finishes(within: 10) { try await brew.upgradeService.upgradeEverything { _ in } }
         XCTAssertThrowsError(try result?.get()) {
             XCTAssertEqual($0.localizedDescription, "Upgrade failed: exit status 7")
         }
@@ -65,7 +65,7 @@ final class ProcessHandlingTests: XCTestCase {
         """)
         let collector = LineCollector()
         let result = finishes(within: 10) {
-            try await brew.upgradeService.upgradeAllWithProgress { collector.add($0) }
+            try await brew.upgradeService.upgradeEverything { collector.add($0) }
         }
         XCTAssertNoThrow(try result?.get())
         XCTAssertEqual(collector.lines, ["Hello", "✔ done", "no newline at end"])
@@ -75,7 +75,7 @@ final class ProcessHandlingTests: XCTestCase {
 
     private func cancelUpgrade(_ brew: FakeBrew, after seconds: Double = 0.7) -> Result<Void, Error>? {
         finishes(within: 20) {
-            let task = Task { try await brew.upgradeService.upgradeAllWithProgress { _ in } }
+            let task = Task { try await brew.upgradeService.upgradeEverything { _ in } }
             try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             task.cancel()
             try await task.value
@@ -108,7 +108,7 @@ final class ProcessHandlingTests: XCTestCase {
         echo '\(emptyOutdatedJSON)'
         """)
         let result = finishes(within: 10) {
-            async let upgrade: Void = brew.upgradeService.upgradeAllWithProgress { _ in }
+            async let upgrade: Void = brew.upgradeService.upgradeEverything { _ in }
             async let fetch = brew.brewService.fetchOutdated()
             _ = try await (upgrade, fetch)
         }
@@ -120,9 +120,9 @@ final class ProcessHandlingTests: XCTestCase {
         let first = try FakeBrew("sleep 1.5")
         let second = try FakeBrew("touch started")
         let result = finishes(within: 10) {
-            let running = Task { try await first.upgradeService.upgradeAllWithProgress { _ in } }
+            let running = Task { try await first.upgradeService.upgradeEverything { _ in } }
             try await Task.sleep(nanoseconds: 300_000_000)
-            let waiting = Task { try await second.upgradeService.upgradeAllWithProgress { _ in } }
+            let waiting = Task { try await second.upgradeService.upgradeEverything { _ in } }
             try await Task.sleep(nanoseconds: 300_000_000)
             waiting.cancel()
             let outcome = await waiting.result

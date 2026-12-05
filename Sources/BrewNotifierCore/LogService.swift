@@ -2,7 +2,7 @@ import Foundation
 
 public enum EventType {
     case fetch
-    case upgrade(String)   // detail string e.g. "wget 1.21.3 -> 1.21.4"
+    case upgrade(String, kind: PackageKind? = nil)   // detail e.g. "wget 1.21.3 -> 1.21.4"
     case upgradeAll
 
     public var label: String {
@@ -16,15 +16,15 @@ public enum EventType {
     var command: String {
         switch self {
         case .fetch: return "brew outdated --json=v2"
-        case .upgrade(let detail):
+        case .upgrade(let detail, let kind):
             let pkg = detail.components(separatedBy: " ").first ?? detail
-            return "brew upgrade \(pkg)"
+            return "brew upgrade " + (kind.map { "--\($0.rawValue) " } ?? "") + pkg
         case .upgradeAll: return "brew upgrade"
         }
     }
 
     var detail: String? {
-        if case .upgrade(let detail) = self { return detail }
+        if case .upgrade(let detail, _) = self { return detail }
         return nil
     }
 }

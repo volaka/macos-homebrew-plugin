@@ -180,7 +180,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             item.representedObject = PackageMenuInfo(
                 name: pkg.name,
                 installed: pkg.installedVersions.first ?? "?",
-                current: pkg.currentVersion
+                current: pkg.currentVersion,
+                kind: pkg.kind
             )
             submenu.addItem(item)
         }
@@ -272,7 +273,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             return
         }
         let windowController = UpgradeWindowController(
-            target: .single(name: info.name, from: info.installed, newVersion: info.current),
+            target: .single(name: info.name, kind: info.kind, from: info.installed, newVersion: info.current),
             onComplete: { [weak self] in self?.checker.checkNow() }
         )
         upgradeWindowControllers[info.name] = windowController
@@ -296,7 +297,10 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             return
         }
         let windowController = UpgradeWindowController(
-            target: .all,
+            target: .all(
+                formulae: checker.outdatedFormulae.map(\.name),
+                casks: checker.outdatedCasks.map(\.name)
+            ),
             onComplete: { [weak self] in self?.checker.checkNow() }
         )
         upgradeAllWindowController = windowController

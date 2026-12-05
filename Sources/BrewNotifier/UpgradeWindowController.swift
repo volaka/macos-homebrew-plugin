@@ -2,8 +2,8 @@ import AppKit
 import BrewNotifierCore
 
 enum UpgradeTarget {
-    case single(name: String, from: String, newVersion: String)
-    case all
+    case single(name: String, kind: PackageKind, from: String, newVersion: String)
+    case all(formulae: [String], casks: [String])
 }
 
 @MainActor
@@ -27,7 +27,7 @@ final class UpgradeWindowController: NSWindowController, NSWindowDelegate {
 
         let title: String
         switch target {
-        case .single(let name, _, _): title = "Upgrading \(name)"
+        case .single(let name, _, _, _): title = "Upgrading \(name)"
         case .all:                    title = "Upgrading All Packages"
         }
 
@@ -115,7 +115,7 @@ final class UpgradeWindowController: NSWindowController, NSWindowDelegate {
 
     private var runningLabel: String {
         switch target {
-        case .single(let name, let from, let newVersion): return "\(name)  \(from) → \(newVersion)"
+        case .single(let name, _, let from, let newVersion): return "\(name)  \(from) → \(newVersion)"
         case .all:                                        return "Running brew upgrade…"
         }
     }
@@ -132,16 +132,22 @@ final class UpgradeWindowController: NSWindowController, NSWindowDelegate {
             do {
                 let successLabel: String
                 switch target {
-                case .single(let name, let from, let newVersion):
+                case .single(let name, let kind, let from, let newVersion):
                     try await service.upgradeWithProgress(
                         package: name,
+                        kind: kind,
                         logDetail: "\(name) \(from) -> \(newVersion)",
                         onStart: started,
                         progressHandler: progress
                     )
                     successLabel = "✅ Updated to \(newVersion)"
-                case .all:
-                    try await service.upgradeAllWithProgress(onStart: started, progressHandler: progress)
+                case .all(let formulae, let casks):
+                    try await service.upgradeAllWithProgress(
+                        formulae: formulae,
+                        casks: casks,
+                        onStart: started,
+                        progressHandler: progress
+                    )
                     successLabel = "✅ All packages upgraded"
                 }
                 spinner.stopAnimation(nil)
